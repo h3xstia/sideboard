@@ -92,6 +92,8 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1); }
 .modal { background: #1c1c1c99; }
 .modal-box { background: var(--bg); border-radius: var(--radius-box); box-shadow: none; }
 dialog .modal-box { max-width: 52rem; }
+.row:has(> #dlg-title) { flex-wrap: nowrap; align-items: flex-start; }
+#dlg-title { min-width: 0; }
 .dropdown-content { box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.2); }
 .more-menu { max-height: min(34rem, 75vh); overflow: auto; }
 #toasts { position: fixed; left: 50%; bottom: 1.75rem; transform: translateX(-50%); z-index: 90; display: flex; flex-direction: column; gap: 0.5rem; width: max-content; max-width: min(34rem, calc(100vw - 2rem)); }

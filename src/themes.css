@@ -8,7 +8,7 @@
   --color-secondary: #8a8a8a; --color-secondary-content: #1c1c1c; --color-accent: #535353; --color-accent-content: #ffffff;
   --color-info: #1c1c1c; --color-info-content: #ffffff; --color-success: #1c1c1c; --color-success-content: #ffffff;
   --color-warning: #1c1c1c; --color-warning-content: #ffffff; --color-error: #1c1c1c; --color-error-content: #ffffff;
-  --md: #cacaca; --ln: #b9b9b9; --mu: #535353; --ls: #8a8a8a; --sl-yugioh: #1c1c1c; --sl-pokemon: #8a8a8a; --sl-swu: #ffffff;
+  --md: #cacaca; --ln: #b9b9b9; --mu: #535353; --ls: #8a8a8a;
 }
 [data-theme="sideboard-dark"] {
   color-scheme: dark;
@@ -18,7 +18,7 @@
   --color-secondary: #9a9a9a; --color-secondary-content: #1c1c1c; --color-accent: #c9c9c9; --color-accent-content: #1c1c1c;
   --color-info: #f6f6f6; --color-info-content: #1c1c1c; --color-success: #f6f6f6; --color-success-content: #1c1c1c;
   --color-warning: #f6f6f6; --color-warning-content: #1c1c1c; --color-error: #f6f6f6; --color-error-content: #1c1c1c;
-  --md: #4b4b4b; --ln: #6e6e6e; --mu: #c9c9c9; --ls: #9a9a9a; --sl-yugioh: #0f0f0f; --sl-pokemon: #8a8a8a; --sl-swu: #ffffff;
+  --md: #4b4b4b; --ln: #6e6e6e; --mu: #c9c9c9; --ls: #9a9a9a;
 }
 [data-theme] {
   --bg: var(--color-base-100); --pn: var(--color-base-200); --ink: var(--color-base-content);

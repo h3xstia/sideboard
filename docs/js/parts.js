@@ -1,4 +1,4 @@
-// The pieces every page is made of (window.tcgParts): card pictures, a deck's sleeve, win rate bars, match rows.
+// The pieces every page is made of (window.tcgParts): card pictures, a deck's picture, win rate bars, match rows.
 (() => {
   "use strict";
   const L = window.tcgLogic;
@@ -36,7 +36,7 @@
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
     path.setAttribute("d", GLYPH[kind] || GLYPH[{ pokemon: "pokemon", swu: "unit" }[game]] || GLYPH.monster);
     svg.append(path);
-    const el = h("span", { class: "cd" }, h("span", { class: "dr" }, h("b", {}, said), h("i", {}, svg), h("em", {}, KIND[kind] || L.GAMES[game])));
+    const el = h("span", { class: kind === "base" ? "cd across" : "cd" }, h("span", { class: "dr" }, h("b", {}, said), h("i", {}, svg), h("em", {}, KIND[kind] || L.GAMES[game])));
     const url = e ? pictureOf(game, e, small) : "";
     if (url) {
       const img = h("img", { src: url, alt: "", decoding: "async", loading: "lazy" });
@@ -55,8 +55,8 @@
     return upright.sort((a, b) => score(b) - score(a));
   }
   const coverOf = (deck, list) => ranked(deck, list)[0] || null;
-  /** One tilted card on a sleeve in the game's shade. */
-  const sleeve = (deck, list, opts) => h("span", { class: `slv k-${deck.game}` }, card(deck.game, coverOf(deck, list || []), { name: deck.name, ...opts }));
+  /** One tilted card. */
+  const tilted = (deck, list, opts) => h("span", { class: "tilt" }, card(deck.game, coverOf(deck, list || []), { name: deck.name, ...opts }));
 
   // ---------- win rates ----------
   /** A bar from 50%: right of the middle for winning, left for losing; the thin line is the likely range. */
@@ -95,5 +95,5 @@
   const link = (text, fn) => h("button", { class: "lk", onclick: () => Promise.resolve().then(fn).catch(fail) }, text);
   const head = (title, ...right) => h("div", { class: "hd" }, h("h2", {}, title), ...right);
 
-  window.tcgParts = Object.freeze({ seg, card, ranked, sleeve, track, matchupRows, pips, when, score, button, link, head, pctOf, recOf });
+  window.tcgParts = Object.freeze({ seg, card, ranked, tilted, track, matchupRows, pips, when, score, button, link, head, pctOf, recOf });
 })();

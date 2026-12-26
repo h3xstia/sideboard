@@ -4,7 +4,7 @@
   const L = window.tcgLogic;
   const U = window.tcgUI;
   const { h, fill, q, T, safe } = U;
-  const { sleeve, matchupRows, pips, when, score, button, link, head, pctOf } = window.tcgParts;
+  const { tilted, matchupRows, pips, when, score, button, link, head, pctOf } = window.tcgParts;
   const $ = (id) => document.getElementById(id);
   const HOW = { yugioh: "Bring a .ydk file or search for cards", pokemon: "Paste a list from TCG Live or Limitless", swu: "Bring a list from swudb.com" };
   let retired = false; // show retired decks on the shelf
@@ -85,7 +85,7 @@
   // ---------- nothing here yet ----------
   function drawFresh(view) {
     fill(view, h("h2", { class: "find" }, "Pick a game to add your first deck."),
-      h("div", { class: "dg" }, ["yugioh", "pokemon", "swu"].map((g) => h("button", { class: "dt", onclick: safe(() => U.newDeck({ forGame: g })) }, sleeve({ game: g, name: L.GAMES[g] }, []), h("span", { class: "in" }, h("h2", {}, L.GAMES[g]), h("span", { class: "muted text-sm" }, HOW[g]))))),
+      h("div", { class: "dg" }, ["yugioh", "pokemon", "swu"].map((g) => h("button", { class: "dt", onclick: safe(() => U.newDeck({ forGame: g })) }, tilted({ game: g, name: L.GAMES[g] }, []), h("span", { class: "in" }, h("h2", {}, L.GAMES[g]), h("span", { class: "muted text-sm" }, HOW[g]))))),
       h("div", { class: "row fresh-more" }, h("p", {}, h("b", {}, "No list yet? "), h("span", { class: "muted" }, "A deck can be just a name. Log matches now and add the cards later.")), h("span", { class: "spacer" }), button("I have an account", () => U.showTab("account"))));
   }
 
