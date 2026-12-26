@@ -93,7 +93,7 @@
   };
   /** What is counted per game: where it starts, the quick steps, and when a player has won or lost. */
   const COUNTERS = {
-    yugioh: { name: "Life points", start: 8000, min: 0, steps: [-1000, -500, -100, 100, 500, 1000], half: true, lost: (n) => n <= 0 },
+    yugioh: { name: "Life points", start: 8000, min: 0, steps: [-1000, -500, -100], half: true, lost: (n) => n <= 0 },
     pokemon: { name: "Prizes left", start: 6, min: 0, max: 6, steps: [-1, 1], won: (n) => n <= 0 },
     swu: { name: "Base damage", start: 0, min: 0, steps: [1, 2, 3, 5, -1], hp: 30, lost: (n, hp) => n >= hp },
   };

@@ -8,6 +8,7 @@
   const S = window.tcgSync;
   const { h, fill, field, safe, openDlg, closeDlg, confirmBox, table } = U;
   const btn = (text, onclick, cls = "", more = {}) => h("button", { type: "button", class: `btn btn-sm ${cls}`, onclick, ...more }, text);
+  const { head } = window.tcgParts;
   const rpc = async (fn, body = {}) => {
     try { return await S.call(`/rest/v1/rpc/${fn}`, { method: "POST", body }); } catch (e) {
       if (e.status === 404 || e.code === "PGRST202") throw Object.assign(new Error("Testing groups aren't switched on yet"), { off: true });
@@ -76,26 +77,26 @@
   async function draw(box) {
     const again = () => draw(box);
     const act = (fn) => safe(async () => { await fn(); await again(); });
-    if (!S.user()) return fill(box, h("section", { class: "panel" }, h("h3", {}, "Testing groups"), h("p", {}, "Pool your results with friends to learn matchups faster. Sign in to make or join a group.")));
+    if (!S.user()) return fill(box, h("section", {}, h("p", {}, "Pool your results with friends to learn matchups faster. Sign in to make or join a group."), h("div", { class: "row x-acts" }, btn("Sign in", () => U.showTab("account"), "btn-primary"))));
     let groups;
     let old = false;
     try { groups = await mine(); } catch (e) {
-      if (e.off) return fill(box, h("section", { class: "panel" }, h("h3", {}, "Testing groups"), h("p", { class: "muted" }, `${e.message}.`)));
+      if (e.off) return fill(box, h("section", {}, h("p", { class: "muted" }, `${e.message}.`)));
       groups = await platform.storage.get("groups", S.user());
       if (!groups) throw e;
       old = true;
     }
     const g = groups.find((y) => y.id === openId) || groups[0];
-    const head = h("div", { class: "row" }, h("h3", {}, "Testing groups"), h("span", { class: "spacer" }), btn("Join a group", act(() => start(true)), "btn-ghost"), btn("New group", act(() => start(false)), groups.length ? "btn-ghost" : "btn-primary"));
-    if (!g) return fill(box, h("section", { class: "panel" }, head, h("p", {}, "Pool your results with friends to learn matchups faster. Make a group and send them its code, or join with a code they send you.")));
+    const bar = h("div", { class: "row" }, btn("Join a group", act(() => start(true)), "btn-ghost"), btn("New group", act(() => start(false)), groups.length ? "btn-ghost" : "btn-primary"));
+    if (!g) return fill(box, h("section", { class: "x-group" }, bar, h("p", {}, "Pool your results with friends to learn matchups faster. Make a group and send them its code, or join with a code they send you.")));
     openId = g.id;
     const code = g.code.replace(/(.{4})(?=.)/g, "$1 ");
     const game = U.game();
     const decks = F.pool(g.results).filter((d) => !game || d.game === game);
     const rate = (w, n) => (n ? `${Math.round((100 * w) / n)}% (${w}/${n})` : "");
-    fill(box, h("section", { class: "panel" }, head, old ? h("p", { class: "muted" }, "You're offline, so this may be out of date.") : null,
+    fill(box, h("section", { class: "x-group" }, bar, old ? h("p", { class: "muted" }, "You're offline, so this may be out of date.") : null,
       groups.length > 1 ? U.choice(groups.map((y) => [y.id, y.name]), g.id, (v) => { openId = v; again().catch(U.fail); }) : null,
-      h("div", { class: "row" }, h("h2", {}, g.name), h("span", { class: "spacer" }), btn("Decks I share", act(() => choose(g.id)))),
+      head(g.name, btn("Decks I share", act(() => choose(g.id)))),
       h("p", {}, g.members.map((m) => m.name).join(", ")),
       h("div", { class: "row" }, h("span", {}, "Code to join: ", h("b", { class: "x-code" }, code)), btn(navigator.share ? "Send code" : "Copy code", safe(async () => {
         const text = `Join my testing group "${g.name}" on Sideboard with the code ${code}: ${location.origin}${location.pathname}`;
@@ -103,10 +104,10 @@
         await navigator.clipboard.writeText(text);
         platform.notify("Copied.", "success");
       }), "btn-ghost"), g.lead ? btn("New code", act(async () => { if (await confirmBox("Make a new code?", "The old code stops working. Everyone already in the group stays.", "New code")) await rpc("tracker_group_code", { grp: g.id }); }), "btn-ghost") : null)),
-      decks.length ? decks.map((d) => h("section", { class: "panel" }, h("div", { class: "row" }, h("h3", {}, d.deck), h("span", { class: "muted" }, `${game ? "" : `${L.GAMES[d.game]}, `}${rate(d.w, d.n)} of matches`)),
+      decks.length ? decks.map((d) => h("section", {}, head(d.deck, h("span", { class: "muted text-sm" }, `${game ? "" : `${L.GAMES[d.game]}, `}${rate(d.w, d.n)} of matches`)),
         h("div", { class: "tbl-wrap" }, table(["Opponent", "Matches", "Going first", "Going second", "Played by"], d.opps.map((o) => [o.opp, rate(o.w, o.n), rate(o.first_w, o.first_n), rate(o.second_w, o.second_n), o.by.map((b) => `${b.name} ${b.w}–${b.n - b.w}`).join(", ")])))))
-        : h("section", { class: "panel" }, h("p", { class: "muted" }, "No results shared yet. Pick the decks you want to share, and log some matches with them.")),
-      h("section", { class: "panel" }, h("details", {}, h("summary", {}, "Members and leaving"), h("ul", { class: "x-list" }, g.members.map((m) => h("li", {}, h("span", {}, m.name, m.lead ? h("span", { class: "muted" }, " runs the group") : null, m.id === g.me ? h("span", { class: "muted" }, " (you)") : null), h("span", { class: "spacer" }),
+        : h("section", {}, h("p", { class: "muted" }, "No results shared yet. Pick the decks you want to share, and log some matches with them.")),
+      h("section", {}, h("details", {}, h("summary", {}, "Members and leaving"), h("ul", { class: "x-list" }, g.members.map((m) => h("li", {}, h("span", {}, m.name, m.lead ? h("span", { class: "muted" }, " runs the group") : null, m.id === g.me ? h("span", { class: "muted" }, " (you)") : null), h("span", { class: "spacer" }),
         g.lead && m.id !== g.me ? btn("Remove", act(async () => { if (await confirmBox(`Remove ${m.name}?`, "Their results leave the group, and the code changes so they can't rejoin with the old one.", "Remove")) await rpc("tracker_group_remove", { grp: g.id, member: m.id }); }), "btn-ghost") : null,
         m.id === g.me ? btn("Leave group", act(async () => {
           if (!(await confirmBox(`Leave ${g.name}?`, "Your results leave with you.", "Leave"))) return;

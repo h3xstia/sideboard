@@ -19,6 +19,7 @@
   <script src="js/charts.js"></script>
   <script src="js/logic.js"></script>
   <script src="js/tools.js"></script>
+  <script src="js/features.js"></script>
   <script src="js/platform.js"></script>
 </head>
 <body>
@@ -71,11 +72,16 @@
       <div class="row"><span class="muted text-sm" id="m-count"></span><span class="spacer"></span><button class="btn btn-sm" id="m-export">Export as CSV</button></div>
     </section>
 
+    <!-- One event: play.js. Testing groups: groups.js. -->
+    <section id="view-event" class="view hidden"></section>
+    <section id="view-groups" class="view hidden"></section>
+
     <!-- stats.js -->
     <section id="view-stats" class="view hidden"></section>
 
     <section id="view-account" class="view hidden">
       <div id="sync-panel" class="ab"></div>
+      <div class="row"><h2>Testing groups</h2><span class="spacer"></span><button class="btn" data-tab="groups">Open groups</button></div>
       <div id="look-panel"></div>
       <div id="backup-panel" class="flex-col gap-3"></div>
       <div class="flex-col gap-3">
@@ -122,6 +128,11 @@
   <script src="js/catalog.js"></script>
   <script src="js/builder.js"></script>
   <script src="js/sync.js"></script>
+  <script src="vendor/qrcode.js"></script>
+  <script src="js/insight.js"></script>
+  <script src="js/play.js"></script>
+  <script src="js/share.js"></script>
+  <script src="js/groups.js"></script>
   <script src="js/offline.js"></script>
 </body>
 </html>

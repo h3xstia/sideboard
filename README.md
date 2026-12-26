@@ -6,6 +6,9 @@ Sideboard is a free match tracker and deck builder for **Pokémon TCG**, **Yu-Gi
 
 - **Log matches** game by game, and group them into events.
 - **See your stats:** win rates by matchup and over time, and which deck changes helped.
+- **Play events:** a round clock with life, prize or damage counters, notes with photos, and what you need to make top cut.
+- **Practise with a plan:** warnings for bad matchups, testing goals, side by side results of two deck versions, and side plan sheets to print.
+- **Share:** send a deck by link or QR code, or pool results with friends in a testing group.
 - **Build decks** with card search and pictures, side plans, and printable proxies.
 - **Test your deck** with draw odds, a hand simulator, combo and brick rates, and mulligan maths.
 - **Use it anywhere:** it works offline, and a free account keeps your decks and matches the same on all your devices. You can also use it without an account.

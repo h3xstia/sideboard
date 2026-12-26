@@ -7,6 +7,7 @@
   const L = window.tcgLogic;
   const U = window.tcgUI;
   const { h, fill, field, safe, openDlg, closeDlg, confirmBox, q, x, T } = U;
+  const { button, link, head, when } = window.tcgParts;
   const { clock } = F;
   const set = platform.settings;
   const local = platform.storage;
@@ -28,26 +29,35 @@
       h("div", { class: "row justify-end" }, btn("Save", () => closeDlg(true), "btn-primary"))))) return;
     await set.set(`event:${id}`, { ...s, players: int(players, 9999), rounds: int(rounds, 20), cut: Number(cut.value) });
   }
-  /** The event as a panel. on: { log(eventId): start its next match, open(matchId), changed(): draw again }. */
-  async function eventPanel(e, on) {
+  /** An event as a section: record, what the cut needs, rounds and notes. link: its name opens its page. */
+  async function eventPanel(e, { link: linked } = {}) {
     const s = await eventSet(e.id);
-    const ms = await q(`SELECT m.*, d.name AS deck FROM ${T("matches")} m LEFT JOIN ${T("decks")} d ON d.id = m.deck_id WHERE m.event_id = $1 ORDER BY m.id LIMIT 100`, [e.id]);
+    const ms = await q(`SELECT * FROM ${T("matches")} WHERE event_id = $1 ORDER BY id LIMIT 100`, [e.id]);
     const rec = F.record(ms, s);
     const need = F.forCut(rec, s);
     const open = ms.find((m) => !m.done);
-    const free = async (key, by) => { await set.set(`event:${e.id}`, { ...(await eventSet(e.id)), [key]: Math.max(0, (Number(s[key]) || 0) + by) }); on.changed(); };
-    const extra = (key, one) => (s[key] ? h("button", { type: "button", class: "x-round", title: "Remove", onclick: safe(async () => { if (await confirmBox(`Remove the ${one}?`, "It stops counting towards your record.", "Remove")) await free(key, -1); }) }, h("b", {}, key === "byes" ? "Bye" : "ID"), h("span", {}, s[key] > 1 ? `× ${s[key]}` : key === "byes" ? "A win" : "A draw")) : null);
+    const free = async (key, by) => { const now = await eventSet(e.id); await set.set(`event:${e.id}`, { ...now, [key]: Math.max(0, (Number(now[key]) || 0) + by) }); U.redraw(); };
+    const extra = (key, one, big) => (s[key] ? h("button", { class: `rd${key === "byes" ? " w" : ""}`, title: `Remove a ${one}`, onclick: safe(async () => { if (await confirmBox(`Remove a ${one}?`, "It stops counting towards your record.", "Remove")) await free(key, -1); }) }, h("b", {}, s[key] > 1 ? `${big} × ${s[key]}` : big), h("span", {}, key === "byes" ? "counts as a win" : "agreed draw")) : null);
     const over = s.rounds && rec.played >= s.rounds;
-    return h("section", { class: "panel x-event" },
-      h("div", { class: "row" }, h("h3", {}, e.name), h("span", { class: "muted" }, s.rounds ? (over ? `All ${s.rounds} rounds played` : `Round ${Math.min(s.rounds, rec.played + 1)} of ${s.rounds}`) : `${F.plural(rec.played, "round")} played`), h("span", { class: "spacer" }),
-        btn(s.players ? "Change numbers" : "Set rounds and cut", safe(async () => { await eventNumbers(e.id); on.changed(); }), "btn-ghost")),
-      h("div", { class: "x-record" }, h("b", { class: "x-big" }, rec.text), h("div", {}, h("p", {}, need ? need.text : s.rounds && !s.cut ? `${F.plural(rec.points, "point")}. This event has no top cut.` : "Set the number of players to see what you need for top cut."),
-        need && need.paths.length ? h("p", { class: "muted text-xs" }, `An estimate from ${s.players} players. Draws and drops can shift it.`) : null)),
-      h("div", { class: "x-rounds" }, ms.map((m, i) => h("button", { type: "button", class: `x-round ${m.result === "win" ? "x-win" : m.result === "loss" ? "x-loss" : ""}`, onclick: () => on.open(m.id) }, h("b", {}, m.done ? `${L.resultWord(m.result)} ${m.score}` : "Playing"), h("span", {}, m.opp || `Round ${i + 1}`))), extra("byes", "bye"), extra("ids", "intentional draw")),
-      h("div", { class: "row" }, open ? btn("Open the table", safe(() => openTable(open.id, on.changed)), "btn-primary") : over ? null : btn(`Log round ${rec.played + 1}`, () => on.log(e.id), "btn-primary"),
-        btn("Add a note", safe(async () => { if (await noteDialog({ event: e.id, match: open ? open.id : null })) on.changed(); })),
-        open || over ? null : [btn("Bye", safe(() => free("byes", 1)), "btn-ghost", { title: "A round without an opponent: counts as a win" }), btn("Intentional draw", safe(() => free("ids", 1)), "btn-ghost")]),
-      await notesList({ event: e.id }, on.changed));
+    const where = s.rounds ? (over ? `all ${s.rounds} rounds played` : `round ${Math.min(s.rounds, rec.played + 1)} of ${s.rounds}`) : "";
+    return h("section", { class: "x-event" }, head(e.name, h("span", { class: "muted text-sm" }, [when(e.day), where].filter(Boolean).join(", ")), linked ? link("Open event", () => U.openEvent(e.id)) : null),
+      h("div", { class: "x-record" }, h("b", { class: "x-big num" }, rec.text.replaceAll("-", "–")), h("div", {}, h("p", {}, need ? need.text.replace(/(\d+)-(\d+)(?:-(\d+))?/g, (t) => t.replaceAll("-", "–")) : s.rounds && !s.cut ? `${F.plural(rec.points, "point")}. This event has no top cut.` : "Add the number of players to see what you need for top cut."),
+        need && need.paths.length ? h("p", { class: "muted text-sm" }, `Estimated from ${s.players} players. Draws and people dropping out can shift it.`) : null, link(s.rounds ? "Change players and rounds" : "Set players and rounds", async () => { await eventNumbers(e.id); U.redraw(); }))),
+      h("div", { class: "rnd" }, ms.map((m) => h("button", { class: `rd${m.result === "win" ? " w" : ""}`, onclick: safe(() => (m.done ? U.editMatch(m.id) : window.tcgLog.open({ matchId: m.id }))) }, h("b", { class: "num" }, String(m.score || "0-0").replaceAll("-", "–")), h("span", {}, m.opp || "Unknown"))), extra("byes", "bye", "Bye"), extra("ids", "intentional draw", "ID"),
+        open || over ? null : h("button", { class: "rd nx", onclick: safe(() => window.tcgLog.open({ eventId: e.id })) }, h("b", {}, "+"), h("span", {}, `Round ${rec.played + 1}`))),
+      h("div", { class: "row x-acts" }, open ? button("Clock and counters", () => openTable(open.id, U.redraw), "btn-primary") : null, button("Add a note", async () => { if (await noteDialog({ event: e.id, match: open ? open.id : null })) U.redraw(); }),
+        open || over ? null : [button("I have a bye", () => free("byes", 1), "btn-ghost"), button("Intentional draw", () => free("ids", 1), "btn-ghost")]),
+      await notesList({ event: e.id }));
+  }
+  let run = 0;
+  /** An event's own page. */
+  async function drawEvent(view, id) {
+    const mine = ++run;
+    const e = (await q(`SELECT * FROM ${T("events")} WHERE id = $1`, [id]))[0];
+    if (!e) return U.showTab("home");
+    const panel = await eventPanel(e);
+    if (mine !== run) return;
+    fill(view, h("div", { class: "row" }, h("button", { class: "ic dh-back", "aria-label": "Back to Home", onclick: () => U.showTab("home") }, "‹"), h("span", { class: "muted" }, [e.format, e.placing].filter(Boolean).join(", ")), h("span", { class: "spacer" }), button("Edit event", async () => { await U.eventDialog(e); U.redraw(); }, "btn-sm btn-ghost")), panel);
   }
 
   // ---------- the table: clock and counters, full screen ----------
@@ -106,8 +116,7 @@
       const type = h("input", { class: "input x-type", type: "number", inputmode: "numeric", placeholder: "Amount", "aria-label": `${name}: amount` });
       const by = (n) => change(F.count(t, who, t[who] + n));
       const typed = (sign) => { const n = Math.abs(Number(type.value) || 0); if (n) by(sign * n); };
-      return h("div", { class: `x-side ${who === "opp" ? "x-opp" : ""}` }, h("span", { class: "x-name" }, name), h("output", { class: "x-count", "aria-label": `${name}: ${C.name}` }, String(t[who])),
-        h("span", { class: "x-what" }, C.name, C.hp ? h("button", { type: "button", class: "x-hp", onclick: safe(() => hpDialog(name, i)) }, `of ${t.hp[i]}`) : null),
+      return h("div", { class: `x-side ${who === "opp" ? "x-opp" : ""}` }, h("span", { class: "x-name" }, name, h("span", { class: "x-what" }, C.name, C.hp ? h("button", { type: "button", class: "x-hp", onclick: safe(() => hpDialog(name, i)) }, `of ${t.hp[i]}`) : null)), h("output", { class: "x-count", "aria-label": `${name}: ${C.name}` }, String(t[who])),
         h("div", { class: "x-steps" }, C.steps.map((n) => h("button", { type: "button", class: "x-step", onclick: () => by(n) }, `${n > 0 ? "+" : "−"}${Math.abs(n)}`)), C.half ? h("button", { type: "button", class: "x-step", onclick: () => change(F.count(t, who, Math.ceil(t[who] / 2))) }, "Half") : null),
         C.half ? h("div", { class: "x-any" }, h("button", { type: "button", class: "x-step", "aria-label": `${name}: lose the amount`, onclick: () => typed(-1) }, "−"), type, h("button", { type: "button", class: "x-step", "aria-label": `${name}: gain the amount`, onclick: () => typed(1) }, "+")) : null);
     }
@@ -119,7 +128,7 @@
         await local.set("table", String(matchId), null);
         await local.set("clock", String(matchId), null);
         box.close();
-        platform.notify(`${L.resultWord(s.result)} ${s.score} against ${m.opp}.`, "success");
+        platform.notify(`Saved: ${L.resultWord(s.result).toLowerCase()} ${s.score.replaceAll("-", "–")} against ${m.opp}.`, "success");
         return after && after();
       }
       went = L.nextWent(played, m.roll, m.chose);
@@ -132,7 +141,7 @@
       const got = F.decided(t);
       const end = (r, text) => h("button", { type: "button", class: `btn ${got === r ? "btn-primary" : ""}`, onclick: () => save(r) }, text);
       fill(board, side("opp", m.opp_name || m.opp || "Opponent", 1), side("you", "You", 0),
-        h("div", { class: "x-foot" }, h("div", { class: "row" }, h("span", { class: "muted" }, `Game ${played.length + 1}, ${s.score}`), U.choice([["first", "I went first"], ["second", "Second"]], went, (v) => (went = v)), h("span", { class: "spacer" }),
+        h("div", { class: "x-foot" }, h("div", { class: "row" }, h("span", { class: "muted" }, `Game ${played.length + 1}, ${s.score.replaceAll("-", "–")}`), U.choice([["first", "I went first"], ["second", "Second"]], went, (v) => (went = v)), h("span", { class: "spacer" }),
           btn("Undo", () => change(F.uncount(t)), "btn-ghost", { disabled: !t.log.length })),
         h("div", { class: "x-ends" }, end("win", "I won"), end("loss", "I lost"), end("draw", "Draw"))));
     }
@@ -222,14 +231,14 @@
     return true;
   }
   /** The notes of an event or a match, newest first. */
-  async function notesList(to, changed) {
+  async function notesList(to) {
     const mine = (await notes()).filter((n) => (to.match ? n.match === to.match : n.event === to.event));
     if (!mine.length) return null;
     const opps = new Map((await q(`SELECT id, opp FROM ${T("matches")} WHERE id IN (${mine.map((n) => Number(n.match) || 0).join(",")})`)).map((m) => [m.id, m.opp]));
     return h("ul", { class: "x-notes" }, mine.map((n) => {
       const pic = n.photo ? h("img", { class: "x-thumb", alt: "Photo in this note" }) : null;
       if (pic) photoOf(n.photo).then((u) => { if (u) pic.src = u; else pic.replaceWith(h("span", { class: "muted text-xs" }, "The photo is on the device that took it.")); });
-      return h("li", {}, h("button", { type: "button", class: "x-note", onclick: safe(async () => { if (await noteDialog(n, n)) changed(); }) }, pic, h("span", {}, n.text ? h("span", { class: "x-text" }, n.text) : null,
+      return h("li", {}, h("button", { type: "button", class: "x-note", onclick: safe(async () => { if (await noteDialog(n, n)) U.redraw(); }) }, pic, h("span", {}, n.text ? h("span", { class: "x-text" }, n.text) : null,
         h("span", { class: "muted text-xs" }, [!to.match && opps.get(n.match) ? `Against ${opps.get(n.match)}` : "", new Date(n.at).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })].filter(Boolean).join(", ")))));
     }));
   }
@@ -270,5 +279,5 @@
     for (const n of (await notes()).filter((y) => y.event === eventId && !y.match)) { await set.set(`note:${n.id}`, null); if (n.photo) await dropPhoto(n.photo); }
   }
 
-  window.tcgPlay = Object.freeze({ forget, eventPanel, eventNumbers, openTable, noteDialog, notesList, notes, sendPhotos });
+  window.tcgPlay = Object.freeze({ forget, eventPanel, drawEvent, openTable, noteDialog, notesList, notes, sendPhotos });
 })();

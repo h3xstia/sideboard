@@ -147,8 +147,8 @@
 
   // ---------- pages ----------
   // The page is in the address (#stats, #deck/12), so the back button works.
-  const TITLES = { home: "Home", decks: "Decks", matches: "Matches", stats: "Stats", deck: "", account: "" };
-  const DRAW = { home: () => window.tcgHome.draw(), decks: () => window.tcgHome.drawShelf(), deck: () => window.tcgDecks.draw(), matches: drawMatches, stats: () => window.tcgStats.draw(), account: async () => { await drawImport(); await window.tcgSync.draw(); drawLook(); } };
+  const TITLES = { home: "Home", decks: "Decks", matches: "Matches", stats: "Stats", groups: "Testing groups", deck: "", event: "", account: "" };
+  const DRAW = { home: () => window.tcgHome.draw(), decks: () => window.tcgHome.drawShelf(), deck: () => window.tcgDecks.draw(), matches: drawMatches, stats: () => window.tcgStats.draw(), groups: () => window.tcgGroups.draw($("view-groups")), event: () => window.tcgPlay.drawEvent($("view-event"), D.eventId), account: async () => { await drawImport(); await window.tcgSync.draw(); drawLook(); } };
   let tab = "";
   function showTab(t) {
     const moved = tab !== t;
@@ -157,25 +157,27 @@
     if (t !== "deck") document.querySelector("main").classList.remove("fit"); // the deck builder fills the window
     $("top").classList.toggle("hidden", !TITLES[t]);
     $("top-title").textContent = TITLES[t];
-    for (const b of document.querySelectorAll(".nv")) { const on = b.dataset.tab === (t === "deck" ? "decks" : t); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
-    const at = `#${t}${t === "deck" ? `/${D.id}` : ""}`;
+    for (const b of document.querySelectorAll(".nv")) { const on = b.dataset.tab === ({ deck: "decks", event: "home", groups: "stats" }[t] || t); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
+    const at = `#${t}${t === "deck" ? `/${D.id}` : t === "event" ? `/${D.eventId}` : ""}`;
     if (location.hash !== at) { if (location.hash) history.pushState(null, "", at); else history.replaceState(null, "", at); }
     if (moved) scrollTo(0, 0);
     return DRAW[t]().catch(fail);
   }
   const redraw = () => (tab ? showTab(tab) : null);
   function openDeck(id, versionId) { D.id = id; D.versionId = versionId || null; D.part = "cards"; tab = tab === "deck" ? "" : tab; return showTab("deck"); }
+  function openEvent(id) { D.eventId = id; tab = tab === "event" ? "" : tab; return showTab("event"); }
   /** Show what the address says; Home for anything unknown. */
   function follow() {
     const [t, id] = location.hash.slice(1).split("/");
     if (t === "deck" && Number(id)) { if (D.id !== Number(id)) { D.id = Number(id); D.versionId = null; D.part = "cards"; } return showTab("deck"); }
-    return showTab(t !== "deck" && t in TITLES ? t : "home");
+    if (t === "event" && Number(id)) { D.eventId = Number(id); return showTab("event"); }
+    return showTab(t !== "deck" && t !== "event" && t in TITLES ? t : "home");
   }
   addEventListener("popstate", () => { if (dlg.open) closeDlg(null); follow(); });
   document.addEventListener("click", (e) => {
     const go = e.target.closest("[data-tab]");
     if (go) showTab(go.dataset.tab);
-    if (e.target.closest("[data-log]")) window.tcgLog.open(tab === "deck" ? { deckId: D.id } : {}).catch(fail);
+    if (e.target.closest("[data-log]")) window.tcgLog.open(tab === "deck" ? { deckId: D.id } : tab === "event" ? { eventId: D.eventId } : {}).catch(fail);
   });
 
   // ---------- light or dark ----------
@@ -208,6 +210,7 @@
       if (!(await confirmBox("Delete event", `Delete "${v.name}"? Its matches stay, without an event.`, "Delete"))) return null;
       await x(`UPDATE ${T("matches")} SET event_id = NULL WHERE event_id = $1`, [v.id]);
       await x(`DELETE FROM ${T("events")} WHERE id = $1`, [v.id]);
+      await window.tcgPlay.forget(v.id);
       changed();
       return null;
     }
@@ -327,7 +330,7 @@
 
   // ================= Decks =================
   // A deck's page is builder.js (window.tcgDecks); here are the dialogs it opens.
-  const D = { id: null, versionId: null, part: "cards" }; // the open deck, its version, and the part of its page
+  const D = { id: null, versionId: null, part: "cards", eventId: null }; // the open deck, its version, the part of its page, and the open event
   /** Make a deck and open it. forGame: the game picked beforehand; list: then ask for a list to import. */
   async function newDeck({ forGame, list } = {}) {
     const name = h("input", { class: "input input-sm w-md", placeholder: "e.g. Snake-Eye Fire King" });
@@ -501,7 +504,7 @@
 
   // Helpers for the other files.
   window.tcgUI = Object.freeze({ h, fill, option, field, fail, safe, openDlg, closeDlg, confirmBox, choice, table, decks, versions, listOf, loadAll, ygoApi, ygoNames, swuNames, game: () => G,
-    ask, q, x, T, changed, D, today, refresh, redraw, addDeck, addVersion, newDeck, newVersion, exportList, sidePlans, showTab, openDeck, eventDialog, editMatch, deleteMatch, opponents, tagsAll, all });
+    ask, q, x, T, changed, D, today, refresh, redraw, addDeck, addVersion, newDeck, newVersion, exportList, sidePlans, showTab, openDeck, openEvent, settle, eventDialog, editMatch, deleteMatch, opponents, tagsAll, all });
 
   /** Data came in from another device: show it, unless that would take something half-typed away. */
   function refresh() {

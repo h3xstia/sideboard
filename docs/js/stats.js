@@ -25,7 +25,7 @@
     const matches = data.matches.filter((m) => (!F.deck || String(m.deck_id) === F.deck) && (!F.version || String(m.version_id) === F.version) && (!F.format || m.format === F.format)
       && (!F.from || m.day >= F.from) && (!F.to || m.day <= F.to) && (!F.etype || (F.etype === "testing" ? !m.event_id || types.get(m.event_id) === "testing" : types.get(m.event_id) === F.etype)));
     const s = L.summary(matches, games);
-    const filters = filterRow(decks, versions);
+    const filters = h("div", { class: "row s-top" }, filterRow(decks, versions), h("span", { class: "spacer" }), link("Testing groups", () => U.showTab("groups")));
     if (!s.matches.n) return fill(view, filters, h("p", { class: "muted" }, data.matches.length ? "No finished matches fit these filters." : "Finish a match and your win rates show here."));
     const mu = L.matchups(matches, games, V.min).filter((r) => !r.hidden);
     const tags = lostTags(matches, games);

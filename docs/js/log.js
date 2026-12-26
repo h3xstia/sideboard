@@ -143,11 +143,11 @@
   function draw() {
     const oppList = h("datalist", { id: "log-opps" });
     parts = { title: h("div", { class: "lg-top" }), decks: h("div", { class: "fl" }), opps: h("div", { class: "cs" }), other: h("input", { class: "input w-full", list: "log-opps", placeholder: "Or type another deck", "aria-label": "Opponent's deck", autocomplete: "off", value: S.opp }),
-      oppList, roll: h("div", { class: "fl" }), games: h("div", { class: "fl" }), plan: h("div", {}), more: h("div", { class: "fl" }), gone: h("div", { class: "fl" }), save: h("div", { class: "lg-save" }) };
+      oppList, roll: h("div", { class: "fl" }), games: h("div", { class: "fl" }), alert: h("div", { class: "fl" }), table: h("div", { class: "fl" }), plan: h("div", {}), more: h("div", { class: "fl" }), gone: h("div", { class: "fl" }), save: h("div", { class: "lg-save" }) };
     parts.other.oninput = () => { S.opp = parts.other.value; drawOpps(); drawPlan(); drawSave(); };
     parts.other.onchange = keep;
     parts.other.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); parts.other.blur(); box.focus(); } };
-    fill(box, parts.title, parts.decks, h("div", { class: "fl" }, h("span", { class: "lab" }, "Opponent's deck, with your record"), parts.opps, parts.other, oppList), parts.roll, parts.games, parts.plan, parts.more, parts.gone, parts.save);
+    fill(box, parts.title, parts.decks, h("div", { class: "fl" }, h("span", { class: "lab" }, "Opponent's deck, with your record"), parts.opps, parts.other, oppList), parts.alert, parts.roll, parts.table, parts.games, parts.plan, parts.more, parts.gone, parts.save);
     drawTitle(); drawDecks(); drawOpps(true); drawPlay(); drawMore();
   }
   function drawTitle() {
@@ -167,8 +167,24 @@
     const on = parts.decks.querySelector('[aria-pressed="true"]');
     if (on) setTimeout(() => on.scrollIntoView({ block: "nearest", inline: "nearest" }), 0);
   }
+  /** A warning when your games say this matchup is a bad one. */
+  let asked = 0;
+  function drawAlert() {
+    const mine = ++asked;
+    window.tcgInsight.alertFor(S.deckId, S.opp).then((el) => { if (S && mine === asked) fill(parts.alert, el); }).catch(fail);
+  }
+  /** Over to the clock and counters. The match is saved first, so results tapped there land in it. */
+  async function toTable() {
+    if (!S.opp.trim()) return parts.other.focus();
+    await persist();
+    const { id } = S;
+    lastEvent = S.eventId || "";
+    close();
+    await window.tcgPlay.openTable(id, U.redraw);
+  }
   function drawOpps(all) {
     const now = S.opp.trim().toLowerCase();
+    drawAlert();
     if (all) fill(parts.oppList, S.opps.map((o) => h("option", { value: o.opp })));
     fill(parts.opps, S.opps.slice(0, 8).map((o) => h("button", { class: "ch", "aria-pressed": String(o.opp.toLowerCase() === now), onclick: () => { S.opp = parts.other.value = o.opp; drawOpps(); drawPlan(); keep(); } }, o.opp, o.n ? h("span", { class: "num text-sm" }, recOf(o)) : null)));
   }
@@ -184,6 +200,8 @@
         pair([["win", "Won"], ["loss", "Lost"], ["draw", "Draw"]], g.result, (v) => result(i, v), `Game ${i + 1}: result`)),
       S.sel === i && g.result ? about(g, i) : g.result && (g.notes || g.tags.length) ? h("p", { class: "muted text-sm" }, [g.notes, ...g.tags].filter(Boolean).join(", ")) : null,
     ]));
+    fill(parts.table, state().done || !S.deckId ? null : button("Play with the clock and counters", toTable, "w-full"));
+    parts.table.classList.toggle("hidden", !S.opp.trim());
     drawPlan();
     drawSave();
   }
@@ -243,6 +261,7 @@
     if (!S) return;
     const st = state();
     const opp = S.opp.trim();
+    parts.table.classList.toggle("hidden", !opp);
     const some = played().length;
     fill(parts.save, button(!opp ? "Pick the opponent's deck" : st.done ? `Save ${L.resultWord(st.result).toLowerCase()}, ${st.score.replaceAll("-", "–")}` : some || S.roll || S.id ? "Save and finish later" : "Tap who won each game", finish, `w-full ${st.done && opp ? "btn-primary" : ""}`),
       h("p", { class: "kbd-hint" }, "Keys: W or L for the die roll, 1 or 2 for who went first, then W, L or D for each game. Enter saves."));

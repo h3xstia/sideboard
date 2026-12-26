@@ -80,23 +80,22 @@
     if (ok !== true) return;
     const id = await U.addDeck({ name: s.name, game: s.game, format: s.format });
     const v = await U.addVersion(id, s.list, "From a shared link");
-    Object.assign(U.D, { id, asked: id, versionId: v });
     platform.notify(`${s.name} is in your decks.`, "success");
-    U.showTab("decks");
+    await U.openDeck(id, v);
   }
   /** Paste a link: a home-screen app on iPhone can't be opened by one. */
   async function paste() {
     const box = h("textarea", { class: "textarea w-full", rows: 3, placeholder: "https://…#deck=…" });
     if (await openDlg("Open a shared deck", field("Deck link", box), h("div", { class: "row justify-end" }, btn("Open", () => closeDlg(true), "btn-primary")))) await offer(box.value);
   }
-  const arrive = safe(async () => {
-    if (!location.hash.startsWith("#deck=")) return;
-    const text = location.hash;
-    history.replaceState(null, "", location.pathname + location.search); // so a reload doesn't ask again
-    await offer(text);
-  });
-  addEventListener("hashchange", arrive);
-  arrive();
+  /** A link was opened: take it out of the address, so a reload doesn't ask again, then show the deck. */
+  const arrive = (hash) => {
+    if (!hash.startsWith("#deck=")) return;
+    if (location.hash === hash) history.replaceState(null, "", location.pathname + location.search);
+    offer(hash).catch(U.fail);
+  };
+  addEventListener("hashchange", (e) => arrive(new URL(e.newURL).hash));
+  arrive(location.hash);
 
   window.tcgShare = Object.freeze({ open, read, link, paste });
 })();

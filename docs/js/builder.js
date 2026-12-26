@@ -282,8 +282,10 @@
       h("details", { class: "dropdown dropdown-end" }, h("summary", { class: "btn btn-sm" }, "More ▾"), h("div", { class: "dropdown-content more-menu" },
         more("Import a list…", () => U.newVersion(d, B.list)),
         none ? null : more("Export…", () => U.exportList(d, asVersion())),
+        none ? null : more("Share by link or QR code…", () => window.tcgShare.open(d, asVersion())),
         none ? null : more("Print proxies…", () => window.tcgProxies.open(d, asVersion())),
         v ? more("Side plans…", async () => { await U.sidePlans(d, v); await draw(); }) : null,
+        v ? more("Side plan sheet…", () => window.tcgInsight.sheet(d, v)) : null,
         h("div", { class: "menu-head" }, "This list"),
         none || dirty() ? null : more("Save as a new version…", saveNew),
         dirty() ? more("Discard unsaved changes", async () => { await dropDraft(); await draw(); }) : null,
@@ -669,9 +671,11 @@
     const { d, v } = B;
     const plans = v ? await q(`SELECT * FROM ${T("side_plans")} WHERE version_id = $1 ORDER BY opp LIMIT 200`, [v.id]) : [];
     const rows = L.matchups(ms, games, 0);
-    fill($("dk-matchups"),
+    const [weak, goals] = await Promise.all([window.tcgInsight.weakSpots({ deckId: d.id }), window.tcgInsight.goalsPanel({ deckId: d.id, empty: true })]);
+    if (B.d !== d) return;
+    fill($("dk-matchups"), weak, goals,
       h("section", {}, head("Match win rate by opponent", h("span", { class: "muted text-sm" }, "Thin line: likely range for that many matches")), rows.length ? matchupRows(rows) : h("p", { class: "muted" }, "No finished matches with this deck yet.")),
-      v ? h("section", {}, head(`Side plans for ${v.label}`, button(plans.length ? "Edit side plans" : "Add a side plan", async () => { await U.sidePlans(d, v); await draw(); }, "btn-sm")),
+      v ? h("section", {}, head(`Side plans for ${v.label}`, plans.length ? button("Open as a sheet", () => window.tcgInsight.sheet(d, v), "btn-sm") : null, button(plans.length ? "Edit side plans" : "Add a side plan", async () => { await U.sidePlans(d, v); await draw(); }, "btn-sm")),
         plans.length ? h("div", { class: "pls" }, plans.map((p) => h("div", { class: "pl" }, h("b", { class: "pl-t" }, p.opp), h("b", {}, "In"), h("span", {}, p.cards_in || "Nothing"), h("b", {}, "Out"), h("span", {}, p.cards_out || "Nothing"), p.note ? [h("b", {}, "Note"), h("span", {}, p.note)] : null)))
           : h("p", { class: "muted" }, "Write down what to swap in and out against a deck. It comes up before game 2 when you log a match.")) : null);
   }
@@ -689,7 +693,7 @@
         h("div", { class: "row vr-go" }, y === v ? h("span", { class: "muted text-sm" }, "Open now") : button("Open", async () => { D.versionId = y.id; D.part = "cards"; await draw(); }, "btn-xs"), button("Rename", () => renameVersion(y), "btn-xs btn-ghost"))),
       r.n ? track(r) : h("span", { class: "muted text-sm" }, "No matches"), h("span", { class: "r num" }, r.n ? [h("b", {}, pctOf(r)), h("br"), h("span", { class: "muted text-sm" }, recOf(r))] : null));
     };
-    fill($("dk-versions"), h("section", {}, head("Which change helped"), vs.length ? vs.map(row).reverse() : h("p", { class: "muted" }, "Save the list and it becomes the first version.")));
+    fill($("dk-versions"), h("section", {}, head("Which change helped", vs.length > 1 ? button("Compare two versions", () => window.tcgInsight.compare(B.d), "btn-sm") : null), vs.length ? vs.map(row).reverse() : h("p", { class: "muted" }, "Save the list and it becomes the first version.")));
   }
 
   // ---------- the page ----------

@@ -97,7 +97,7 @@
     const line = h("p", { id: "sync-status", class: `text-xs ${status.bad ? "bad" : "muted"}`, role: "status" }, status.text);
     const conf = window.tcgConfig || {};
     if (session) {
-      return fill(box, h("h1", { class: "find" }, "Your account"), h("p", {}, `Signed in as ${session.email}. Decks, matches, events, side plans and tags sync between your devices.`), line,
+      return fill(box, h("h1", { class: "find" }, "Your account"), h("p", {}, `Signed in as ${session.email}. Decks, matches, events, side plans, goals and notes sync between your devices.`), line,
         h("div", { class: "row" }, h("button", { class: "btn btn-primary", onclick: () => sync() }, "Sync now"), h("button", { class: "btn", onclick: safe(async () => {
           const n = await syncing.waiting();
           if (!(await confirmBox("Sign out on this device?", `Your data stays here, but stops syncing.${n ? ` ${n} changes haven't been sent yet.` : ""}`, "Sign out"))) return;
@@ -145,7 +145,7 @@
   function drawBackup() {
     const count = (s) => `${s.tables.decks.length} decks and ${(s.tables.matches || []).length} matches`;
     fill($("backup-panel"), h("h2", {}, "Backup, and bringing in older data"),
-      h("p", { class: "muted" }, "A backup holds your decks, matches, events, side plans and tags. You can also open a copy of an older tracker's .db file here."),
+      h("p", { class: "muted" }, "A backup holds your decks, matches, events, side plans, goals, notes and tags, but not the photos on notes. You can also open a copy of an older tracker's .db file here."),
       h("div", { class: "row" },
         h("button", { class: "btn", onclick: safe(async () => { const s = await window.tcgData.snapshot(); await platform.files.save(`sideboard-${window.tcgUI.today()}.json`, JSON.stringify(s)); }) }, "Save a backup"),
         h("button", { class: "btn", onclick: safe(async () => {

@@ -6,6 +6,7 @@
   const L = window.tcgLogic;
   const U = window.tcgUI;
   const { h, fill, field, safe, openDlg, closeDlg, confirmBox, table, option, q, T } = U;
+  const { button, head } = window.tcgParts;
   const btn = (text, onclick, cls = "", more = {}) => h("button", { type: "button", class: `btn btn-sm ${cls}`, onclick, ...more }, text);
   const signed = (n) => (n == null ? "" : `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n)}`);
 
@@ -22,8 +23,8 @@
     const { matches, games } = await U.loadAll(game);
     const rows = F.alerts(matches, games, { deckId }).slice(0, max);
     if (!rows.length) return null;
-    return h("section", { class: "panel" }, h("h3", {}, "Matchups to work on"), h("ul", { class: "x-list" }, rows.map((r) => h("li", {}, h("b", { class: "x-num" }, `${r.w}–${r.l}`), h("span", {}, r.opp, r.went ? h("span", { class: "muted" }, ` going ${r.went}`) : null), h("span", { class: "spacer" }),
-      deckId ? btn("Set a goal", safe(async () => { if (await goalDialog({ deck: deckId, opp: r.opp })) U.refresh(); }), "btn-ghost") : null))));
+    return h("section", {}, head("Matchups to work on", h("span", { class: "muted text-sm" }, "Games won and lost")), h("ul", { class: "x-list" }, rows.map((r) => h("li", {}, h("b", { class: "x-num" }, `${r.w}–${r.l}`), h("span", {}, r.opp, r.went ? h("span", { class: "muted" }, ` going ${r.went}`) : null), h("span", { class: "spacer" }),
+      deckId ? btn("Set a goal", safe(async () => { if (await goalDialog({ deck: deckId, opp: r.opp })) U.redraw(); }), "btn-ghost") : null))));
   }
 
   // ---------- comparing versions ----------
@@ -75,18 +76,18 @@
     await platform.settings.set(`goal:${id}`, { deck: Number(deck.value), opp: opp.value.trim(), games: Math.min(999, Math.max(1, Math.floor(Number(n.value) || 10))), by: by.value, from: g.from || U.today(), at: g.at || Date.now() });
     return true;
   }
-  /** Goals as a panel. changed: draw again. empty: also show it with no goals. */
-  async function goalsPanel({ deckId, changed, empty } = {}) {
+  /** Goals as a section. empty: also show it with no goals. */
+  async function goalsPanel({ deckId, empty } = {}) {
     const ds = new Map((await U.decks()).map((d) => [d.id, d]));
     const game = U.game();
     const mine = (await goals()).filter((g) => ds.has(g.deck) && (deckId ? g.deck === deckId : !game || ds.get(g.deck).game === game));
     if (!mine.length && !empty) return null;
     const { matches, games } = mine.length ? await U.loadAll("") : { matches: [], games: [] };
     const when = (p, g) => (p.state === "done" ? `Done, ${p.w}–${p.l}` : p.state === "late" ? `${F.plural(p.left, "game")} short, the day has passed` : p.days == null ? `${p.left} to go` : `${p.left} to go, ${p.days === 0 ? "due today" : p.days === 1 ? "due tomorrow" : `${p.days} days left`}`);
-    return h("section", { class: "panel" }, h("div", { class: "row" }, h("h3", {}, "Testing goals"), h("span", { class: "spacer" }), btn("New goal", safe(async () => { if (await goalDialog({ deck: deckId })) changed(); }), "btn-ghost")),
+    return h("section", {}, head("Testing goals", button("New goal", async () => { if (await goalDialog({ deck: deckId })) U.redraw(); }, "btn-sm")),
       mine.length ? h("ul", { class: "x-list" }, mine.map((g) => {
         const p = F.goalProgress(g, matches, games, U.today());
-        return h("li", {}, h("button", { type: "button", class: "x-goal", onclick: safe(async () => { if (await goalDialog(g)) changed(); }) },
+        return h("li", {}, h("button", { type: "button", class: "x-goal", onclick: safe(async () => { if (await goalDialog(g)) U.redraw(); }) },
           h("span", {}, h("b", {}, `${F.plural(g.games, "game")}${g.opp ? ` against ${g.opp}` : ""}`), deckId ? null : h("span", { class: "muted" }, ` with ${ds.get(g.deck).name}`)), h("progress", { class: "x-bar", max: 100, value: p.pct, "aria-label": `${p.done} of ${g.games} played` }), h("span", { class: "muted" }, when(p, g))));
       })) : h("p", { class: "muted" }, "Set a number of games to play against a deck, and matches you log count towards it."));
   }
