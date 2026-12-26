@@ -1,5 +1,6 @@
-// TCG tracker: the Decks tab (window.tcgDecks), laid out like Dueling Book's deck builder. Left: the card you point
-// at, with its text, and the deck's buttons. Middle: the deck as pictures, one per copy. Right: card search.
+// TCG tracker: a deck's page (window.tcgDecks): its record, and four parts: Cards, Matchups, Test hands (lab.js) and
+// Versions. Cards is the deck builder, laid out like Dueling Book's. Left: the card you point at, with its text. Middle:
+// the deck as pictures. Right: card search.
 // Card data, filters and list editing are in catalog.js (tcgCards); helpers and dialogs come from app.js (tcgUI).
 // Edits go into a draft that is kept (settings `draft:<versionId>`) until you save it over the version or as a new one.
 (() => {
@@ -9,11 +10,12 @@
   const P = window.tcgPics;
   const U = window.tcgUI;
   const { h, fill, option, field, fail, safe, openDlg, closeDlg, confirmBox, ask, q, x, T, changed, D } = U;
+  const { seg, matchupRows, track, when, button, head, pctOf, recOf } = window.tcgParts;
   const $ = (id) => document.getElementById(id);
   const TOUCH = matchMedia("(pointer: coarse)").matches;
   const BATCH = 40; // search results added at a time while scrolling
 
-  const B = { d: null, vs: [], v: null, list: [], saved: "[]", hist: [], cat: null, catFor: "", catNote: "", picked: null, shown: null, retired: false };
+  const B = { d: null, vs: [], v: null, list: [], saved: "[]", hist: [], cat: null, catFor: "", catNote: "", picked: null, shown: null, stacked: true };
   const S = {}; // per game: { f: filters, page, rows, total, remote: Map, query }
   const find = (e) => (B.cat && e ? B.cat.find(e) : null);
   const dirty = () => JSON.stringify(B.list) !== B.saved;
@@ -104,11 +106,14 @@
     if (!noUndo) { B.hist.push(B.list); if (B.hist.length > 100) B.hist.shift(); }
     B.list = list;
     keepDraft();
+    told();
     drawMiddle();
     drawButtons();
     drawPreview();
     markCounts();
   }
+  /** Other files can follow the open list: they hear this, and read it with tcgDecks.current(). */
+  const told = () => document.dispatchEvent(new CustomEvent("deck-list-changed"));
   function undo() {
     if (!B.hist.length) return;
     setList(B.hist.pop(), true);
@@ -171,32 +176,36 @@
     const top = kept ? kept.scrollTop : 0;
     const act = document.activeElement;
     const had = act && meta.has(act) && meta.get(act).section ? [...mid.querySelectorAll(".bt")].indexOf(act) : -1;
+    const sorts = [["type", "Type", d.game === "swu" ? "Sort by type, then cost" : d.game === "yugioh" ? "Sort by type, then level" : "Sort Pokémon, Trainers, Energy by name"], ["name", "A–Z", "Sort by name"], ...(d.game === "swu" ? [["level", "Cost", "Sort by cost"]] : [])];
     const strip = h("div", { class: "b-strip" },
-      C.tally(B.list, d.game, find).map((t, i) => h("div", { class: `b-count c${i}`, title: t.label }, h("b", {}, i && !B.cat && d.game !== "pokemon" ? "…" : t.n), h("span", {}, t.label))),
-      [["type", "Type", d.game === "swu" ? "Sort by type, then cost" : d.game === "yugioh" ? "Sort by type, then level" : "Sort Pokémon, Trainers, Energy by name"], ["name", "A–Z", "Sort by name"], ...(d.game === "swu" ? [["level", "Cost", "Sort by cost"]] : [])]
-        .map(([how, label, title]) => h("button", { class: "btn btn-xs", title, disabled: !B.list.length || (how !== "name" && d.game !== "pokemon" && !B.cat), onclick: () => setList(C.sortList(B.list, d.game, how, find)) }, label)),
-      h("button", { class: "btn btn-xs", title: "Undo the last change (Ctrl+Z)", disabled: !B.hist.length, onclick: undo }, "Undo"));
+      C.tally(B.list, d.game, find).map((t, i) => h("span", { class: "b-count" }, h("b", { class: "num" }, i && !B.cat && d.game !== "pokemon" ? "…" : t.n), ` ${t.label}`)), h("span", { class: "spacer" }),
+      h("button", { class: "lk text-sm", onclick: safe(async () => { B.stacked = !B.stacked; drawMiddle(); await platform.settings.set("stacked", B.stacked); }) }, B.stacked ? "Show every copy" : "Stack copies"),
+      h("span", { class: "row-tight text-sm" }, h("span", { class: "muted" }, "Sort"), sorts.map(([how, label, title]) => h("button", { class: "lk", title, disabled: !B.list.length || (how !== "name" && d.game !== "pokemon" && !B.cat), onclick: () => setList(C.sortList(B.list, d.game, how, find)) }, label))));
     const rows = zones(d, B.list).map((z) => {
       const tiles = [];
       let i = 0; // which copy of the whole list
       for (const e of B.list) {
         if (!z.sections.includes(e.section)) { i += e.qty; continue; }
         const c = find(e);
-        for (let k = 0; k < e.qty; k++) { const el = tile(e, e.section, c); meta.get(el).i = i++; tiles.push(el); }
+        for (let k = 0; k < e.qty; k++) {
+          const el = tile(e, e.section, c, B.stacked && !k && e.qty > 1 ? h("span", { class: "q num" }, e.qty) : null);
+          if (B.stacked && k) el.classList.add("dup"); // still in its place, so dragging counts right
+          meta.get(el).i = i++;
+          tiles.push(el);
+        }
       }
       const n = tiles.length;
-      const blanks = Math.max(0, (z.cols || z.slots) - n);
+      const blanks = B.stacked ? 0 : Math.max(0, (z.cols || z.slots) - n);
       const cells = h("div", { class: "b-cells" }, tiles, z.wide ? null : Array.from({ length: blanks }, () => h("i", { class: "b-slot" })));
       if (z.cols) cells.dataset.cols = z.cols;
-      if (z.cols && !z.wide) cells.style.gridTemplateColumns = `repeat(${Math.max(z.cols, n)}, minmax(0, 1fr))`;
-      if (z.wide && !n) cells.append(h("span", { class: "muted text-xs" }, "Find a leader and a base in the search on the right."));
-      return h("section", { class: `b-zone b-${z.id}`, "data-zone": z.id, "data-sections": z.sections.join(" "), "aria-label": z.label }, h("h4", { class: "b-label" }, z.wide ? z.label : `${z.label} ${n}`), cells);
+      if (z.cols && !z.wide && !B.stacked) cells.style.gridTemplateColumns = `repeat(${Math.max(z.cols, n)}, minmax(0, 1fr))`;
+      if (!n && (z.wide || B.stacked)) cells.append(h("span", { class: "muted text-sm b-empty" }, z.wide ? "Find a leader and a base in the card search." : z.id === "main" ? "Nothing here yet. Search for cards to add, or import a list from the More menu." : `No ${z.label.toLowerCase()} cards.`));
+      return h("section", { class: `b-zone b-${z.id}`, "data-zone": z.id, "data-sections": z.sections.join(" "), "aria-label": z.label }, h("h3", { class: "b-label" }, z.label, z.wide ? null : h("span", { class: "muted num" }, n)), cells);
     });
     fill(mid,
-      h("div", { class: "row b-head" }, h("h3", {}, d.name), B.v ? h("span", { class: "muted text-xs" }, B.v.label) : null, dirty() ? h("span", { class: "short text-xs" }, "Not saved yet") : null, h("span", { class: "spacer" }),
-        B.list.length ? h("button", { class: `btn btn-xs btn-ghost ${problems.length ? "bad" : "ok"}`, title: "Deck check", onclick: safe(() => deckCheck(problems)) },
-          problems.length ? `Not legal: ${problems[0]}${problems.length > 1 ? ` (+${problems.length - 1})` : ""}` : `Legal in ${d.format || "this format"} (size and copies)`) : null),
-      h("div", { class: "b-deck" }, strip, h("div", { class: "b-zones" }, rows)));
+      h("div", { class: "row b-head" }, B.list.length ? h("button", { class: "lk", title: "Deck check", onclick: safe(() => deckCheck(problems)) },
+        problems.length ? `Not legal: ${problems[0]}${problems.length > 1 ? ` (+${problems.length - 1})` : ""}` : `Legal in ${d.format || "this format"} (size and copies)`) : null, h("span", { class: "spacer" }), dirty() ? h("span", { class: "muted text-sm" }, "Not saved yet") : null),
+      h("div", { class: `b-deck${B.stacked ? " stacked" : ""}` }, strip, h("div", { class: "b-zones" }, rows)));
     for (const el of mid.querySelectorAll(".bt")) { shape(el); showPicture(el, d.game, meta.get(el).e, "SM"); }
     mid.querySelector(".b-main").scrollTop = top;
     if (had >= 0) { const all = mid.querySelectorAll(".bt"); if (all.length) all[Math.min(had, all.length - 1)].focus({ preventScroll: true }); }
@@ -248,48 +257,50 @@
     await x(`DELETE FROM ${T("decks")} WHERE id = $1`, [d.id]);
     D.id = null;
     changed();
-    await draw();
+    platform.notify(`${d.name} is deleted.`, "info");
+    await U.showTab("decks");
   }
   async function copyDeck(d) {
     const name = await ask("Save as another deck", "Name", `${d.name} copy`);
     if (!name) return;
     const list = B.list;
-    D.id = await U.addDeck({ name, game: d.game, format: d.format, archetype: d.archetype });
-    D.versionId = await U.addVersion(D.id, list, "");
-    await draw();
+    const id = await U.addDeck({ name, game: d.game, format: d.format, archetype: d.archetype });
+    await U.openDeck(id, await U.addVersion(id, list, ""));
   }
+  /** The toolbar: the version, and what can be done with the list. */
   function drawButtons() {
     const { d, v, vs } = B;
-    const go = (id) => { D.id = id; D.versionId = null; draw().catch(fail); };
-    const picker = h("select", { class: "select select-sm w-full", "aria-label": "Deck" }, Object.entries(L.GAMES).map(([g, name]) => {
-      const mine = B.decks.filter((y) => y.game === g);
-      return mine.length ? h("optgroup", { label: name }, mine.map((y) => option(y.id, `${y.name}${B.record.get(y.id) ? ` (${B.record.get(y.id)})` : ""}${y.active ? "" : " · retired"}`, d && y.id === d.id))) : null;
-    }));
-    picker.onchange = () => go(Number(picker.value));
-    const vsel = h("select", { class: "select select-sm w-full", "aria-label": "Version" }, vs.map((y) => option(y.id, `${y.label}${y.change_note ? ` · ${y.change_note}` : ""}`, y === v)));
+    const vsel = h("select", { class: "select select-sm", "aria-label": "Version" }, vs.map((y) => option(y.id, `${y.label}${y.change_note ? `: ${y.change_note}` : ""}`, y === v)));
     vsel.onchange = () => { D.versionId = Number(vsel.value); draw().catch(fail); };
-    const btn = (label, fn, off, cls, title) => h("button", { class: `btn btn-sm ${cls || ""}`, disabled: !!off, title, onclick: safe(fn) }, label);
     const more = (label, fn, cls) => h("button", { class: cls || "", onclick: safe(fn) }, label);
     const none = !B.list.length;
-    fill($("b-buttons"),
-      B.decks.length ? picker : null, d && vs.length > 1 ? vsel : null,
-      !d ? btn("New deck…", U.newDeck, false, "btn-primary") : h("div", { class: "b-grid" },
-        btn("Save", save, !dirty(), "btn-primary"), btn("Save as new…", saveNew, none, "", "Save this list as a new version of the deck"),
-        btn("Import…", () => U.newVersion(d, B.list)), btn("Export…", () => U.exportList(d, asVersion()), none),
-        btn("New deck…", U.newDeck),
-        h("details", { class: "dropdown dropdown-top dropdown-end" }, h("summary", { class: "btn btn-sm w-full" }, "More ▾"), h("div", { class: "dropdown-content more-menu" },
-          none ? null : more("Print proxies…", () => window.tcgProxies.open(d, asVersion())),
-          v && !none ? more("Test hands", () => { if (dirty()) platform.notify("Test hands uses the saved list, without your unsaved changes.", "info"); window.tcgLab.show(d.id, v.id); U.showTab("tools"); }) : null,
-          v ? more("Side plans…", () => U.sidePlans(d, v)) : null,
-          dirty() ? more("Discard unsaved changes", async () => { await dropDraft(); await draw(); }) : null,
-          none ? null : more("Clear deck", () => setList([])),
-          none ? null : more("Save as another deck…", () => copyDeck(d)),
-          v ? more("Rename this version…", async () => { const lab = await ask("Rename version", "Label", v.label); if (lab) { await x(`UPDATE ${T("versions")} SET label = $1 WHERE id = $2`, [lab, v.id]); await draw(); } }) : null,
-          more("Rename deck…", async () => { const n = await ask("Rename deck", "Name", d.name); if (n) { await x(`UPDATE ${T("decks")} SET name = $1 WHERE id = $2`, [n, d.id]); changed(); await draw(); } }),
-          more(d.active ? "Retire this deck" : "Make active again", async () => { await x(`UPDATE ${T("decks")} SET active = $1 WHERE id = $2`, [d.active ? 0 : 1, d.id]); changed(); await draw(); }),
-          more(B.retired ? "Hide retired decks" : "Show retired decks", async () => { B.retired = !B.retired; await draw(); }),
-          more("Delete deck…", () => removeDeck(d), "danger")))),
-      !d && B.anyRetired ? btn("Show retired decks", async () => { B.retired = true; await draw(); }) : null);
+    const cards = D.part === "cards";
+    const set = (label, value, col) => async () => { await x(`UPDATE ${T("decks")} SET ${col} = $1 WHERE id = $2`, [value, d.id]); changed(); if (label) platform.notify(label, "info"); await draw(); };
+    fill($("b-buttons"), vs.length > 1 ? vsel : null,
+      cards ? [h("button", { class: "btn btn-sm", title: "Undo the last change (Ctrl+Z)", disabled: !B.hist.length, onclick: undo }, "Undo"),
+        dirty() ? [button("Save", save, "btn-sm"), v ? button(`Save as v${vs.length + 1}`, saveNew, "btn-sm btn-primary") : null] : null] : null,
+      h("details", { class: "dropdown dropdown-end" }, h("summary", { class: "btn btn-sm" }, "More ▾"), h("div", { class: "dropdown-content more-menu" },
+        more("Import a list…", () => U.newVersion(d, B.list)),
+        none ? null : more("Export…", () => U.exportList(d, asVersion())),
+        none ? null : more("Print proxies…", () => window.tcgProxies.open(d, asVersion())),
+        v ? more("Side plans…", async () => { await U.sidePlans(d, v); await draw(); }) : null,
+        h("div", { class: "menu-head" }, "This list"),
+        none || dirty() ? null : more("Save as a new version…", saveNew),
+        dirty() ? more("Discard unsaved changes", async () => { await dropDraft(); await draw(); }) : null,
+        none ? null : more("Clear the list", () => setList([])),
+        v ? more("Rename this version…", () => renameVersion(v)) : null,
+        h("div", { class: "menu-head" }, "This deck"),
+        more("Rename deck…", async () => { const n = await ask("Rename deck", "Name", d.name); if (n) await set("", n, "name")(); }),
+        none ? null : more("Save as another deck…", () => copyDeck(d)),
+        d.active ? more("Retire this deck", set("Retired. Find it on the Decks page under Show retired decks.", 0, "active")) : more("Make active again", set("", 1, "active")),
+        more("Delete deck…", () => removeDeck(d), "danger"))));
+  }
+  async function renameVersion(v) {
+    const label = await ask("Rename version", "Label", v.label);
+    if (!label) return;
+    await x(`UPDATE ${T("versions")} SET label = $1 WHERE id = $2`, [label, v.id]);
+    changed();
+    await draw();
   }
 
   // ---------- search on the right ----------
@@ -345,7 +356,7 @@
     fill($("b-search"),
       h("div", { class: "b-form" },
         line("Name", Object.assign(text("name", "Search cards"), { type: "search" })), sets,
-        h("details", { class: "b-more", open: s.open ?? !matchMedia("(max-width: 850px)").matches, ontoggle: (e) => (s.open = e.target.open) }, h("summary", { class: "btn btn-sm" }, "Filters"), h("div", { class: "b-form" },
+        h("details", { class: "b-more", open: !!s.open, ontoggle: (e) => (s.open = e.target.open) }, h("summary", { class: "btn btn-sm" }, "Filters"), h("div", { class: "b-form" },
         line("Text", text("text", "Words on the card")), ...lines,
         h("div", { class: "row b-opts" }, line("Order", sel("order", "Order", ORDER[game])), h("span", { class: "spacer" }), h("button", { class: "btn btn-xs btn-ghost", onclick: () => { s.f = { legal: f.legal, order: f.order, mine: f.mine }; drawSearch(); search().catch(fail); } }, "Clear filters")))),
         C.knowsFormat(game, d.format) ? check("legal", `Only cards in ${d.format}`) : null,
@@ -414,7 +425,7 @@
   }
 
   // ---------- pointing, clicking, dragging, keys ----------
-  const view = $("view-decks");
+  const view = $("dk-cards");
   const tileAt = (t) => { const el = t && t.closest && t.closest(".bt"); return el && meta.has(el) ? el : null; };
   let hoverTimer = 0;
   view.addEventListener("pointerover", (e) => {
@@ -477,7 +488,13 @@
   /** A one-line zone gets a column for each card, however many. */
   function fitCols(cells) {
     const cols = Number(cells.dataset.cols);
-    if (cols) cells.style.gridTemplateColumns = `repeat(${Math.max(cols, cells.querySelectorAll(".bt").length)}, minmax(0, 1fr))`;
+    if (cols && !B.stacked) cells.style.gridTemplateColumns = `repeat(${Math.max(cols, cells.querySelectorAll(".bt").length)}, minmax(0, 1fr))`;
+  }
+  /** What follows a card, or its whole stack. */
+  function pastStack(t) {
+    let next = t.nextSibling;
+    while (next && (next === drag.mark || (next.classList.contains("dup") && L.cardId(meta.get(next).e) === L.cardId(meta.get(t).e)))) next = next.nextSibling;
+    return next;
   }
   function putMark(cells, before) {
     const { mark, home } = drag;
@@ -511,10 +528,10 @@
         if (to !== m.section) drag.plan = { to };
       } else {
         const cells = zone.querySelector(".b-cells");
-        const others = [...cells.querySelectorAll(".bt")].filter((t) => t !== drag.mark);
+        const others = [...cells.querySelectorAll(".bt")].filter((t) => t !== drag.mark && !t.classList.contains("dup"));
         const inside = (r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
         if (!others.length) putMark(cells, cells.firstChild);
-        else if (el.closest(".b-slot")) putMark(cells, others[others.length - 1].nextSibling);
+        else if (el.closest(".b-slot")) putMark(cells, pastStack(others[others.length - 1]));
         else if (drag.mark.parentElement !== cells || !inside(drag.mark.getBoundingClientRect())) {
           let best = null;
           for (const t of others) {
@@ -522,7 +539,7 @@
             const far = Math.hypot(x - (r.left + r.right) / 2, y - (r.top + r.bottom) / 2);
             if (!best || far < best.far) best = { t, r, far };
           }
-          putMark(cells, x < (best.r.left + best.r.right) / 2 ? best.t : best.t.nextSibling);
+          putMark(cells, x < (best.r.left + best.r.right) / 2 ? best.t : pastStack(best.t));
         }
         drag.plan = { to, sections: zone.dataset.sections.split(" "), pos: [...cells.querySelectorAll(".bt")].indexOf(drag.mark) };
       }
@@ -558,6 +575,8 @@
       drag.dy = drag.y - r.top;
       drag.home = m.section ? { cells: el.parentElement, next: el.nextSibling } : null;
       drag.mark = m.section ? el : el.cloneNode(true);
+      const under = drag.home && drag.home.next;
+      if (under && under.classList && under.classList.contains("dup")) under.classList.remove("dup"); // the next copy of its stack shows
       drag.mark.classList.add("b-mark");
       document.body.append(drag.ghost);
       document.body.classList.add("b-dragging");
@@ -591,6 +610,8 @@
     for (const z of view.querySelectorAll("[data-zone].over")) z.classList.remove("over");
     drag = null;
   }
+  /** A stack taken apart by a drag that changed nothing goes back together. */
+  const restack = () => { if (B.stacked) drawMiddle(); };
   window.addEventListener("pointerup", (e) => {
     if (hold) { hold = null; clearTimeout(holdTimer); }
     if (!drag || e.button !== 0 || e.pointerId !== drag.id) return;
@@ -600,16 +621,16 @@
     if (!ghost) return;
     dragged = true;
     setTimeout(() => (dragged = false), 0);
-    if (!plan || !live) return;
+    if (!plan || !live) return restack();
     if (plan.remove) return setList(C.removeAt(B.list, m.i));
     if (!m.section) return addFrom(m, plan.to, plan);
     if (!plan.sections) return setList(C.move(B.list, m.e, m.section, plan.to));
     const next = C.place(B.list, m.e, plan.to, plan.sections, plan.pos, m.i);
-    if (JSON.stringify(next) !== JSON.stringify(B.list)) setList(next);
+    if (JSON.stringify(next) !== JSON.stringify(B.list)) setList(next); else restack();
   });
-  window.addEventListener("pointercancel", endDrag);
+  window.addEventListener("pointercancel", () => { const had = drag && drag.ghost; endDrag(); if (had) restack(); });
   document.addEventListener("keydown", (e) => {
-    if (view.classList.contains("hidden") || $("dlg").open || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (!view.offsetParent || document.querySelector("dialog[open]") || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z") { e.preventDefault(); return undo(); }
     const el = tileAt(e.target);
     if (!el || e.ctrlKey || e.altKey || e.metaKey) return;
@@ -621,7 +642,7 @@
   });
   platform.menu.onContext((ctx) => {
     const el = tileAt(ctx.target);
-    if (!el || view.classList.contains("hidden")) return [];
+    if (!el) return [];
     const m = meta.get(el);
     const c = cardOrRow(m);
     const n = B.list.filter((y) => y.section === m.section && L.cardId(y) === L.cardId(m.e)).reduce((a, y) => a + y.qty, 0);
@@ -643,42 +664,78 @@
   const panes = () => h("div", { class: "b-panes join choice" }, [["deck", "Deck"], ["search", "Add cards"]].map(([p, t]) => h("button", { class: "btn join-item", "data-pane": p, "aria-pressed": String((view.dataset.pane || "deck") === p), onclick: () => showPane(p) }, t)));
   view.dataset.pane = "deck";
 
-  // ---------- the tab ----------
+  // ---------- the other parts ----------
+  async function drawMatchups(ms, games) {
+    const { d, v } = B;
+    const plans = v ? await q(`SELECT * FROM ${T("side_plans")} WHERE version_id = $1 ORDER BY opp LIMIT 200`, [v.id]) : [];
+    const rows = L.matchups(ms, games, 0);
+    fill($("dk-matchups"),
+      h("section", {}, head("Match win rate by opponent", h("span", { class: "muted text-sm" }, "Thin line: likely range for that many matches")), rows.length ? matchupRows(rows) : h("p", { class: "muted" }, "No finished matches with this deck yet.")),
+      v ? h("section", {}, head(`Side plans for ${v.label}`, button(plans.length ? "Edit side plans" : "Add a side plan", async () => { await U.sidePlans(d, v); await draw(); }, "btn-sm")),
+        plans.length ? h("div", { class: "pls" }, plans.map((p) => h("div", { class: "pl" }, h("b", { class: "pl-t" }, p.opp), h("b", {}, "In"), h("span", {}, p.cards_in || "Nothing"), h("b", {}, "Out"), h("span", {}, p.cards_out || "Nothing"), p.note ? [h("b", {}, "Note"), h("span", {}, p.note)] : null)))
+          : h("p", { class: "muted" }, "Write down what to swap in and out against a deck. It comes up before game 2 when you log a match.")) : null);
+  }
+  function drawVersions(ms, games) {
+    const { vs, v } = B;
+    const steps = new Map(L.versionSteps(ms, games, vs).map((s) => [s.version_id, s]));
+    const made = (y) => (y.created_at ? when(new Date(y.created_at - new Date(y.created_at).getTimezoneOffset() * 60000).toISOString().slice(0, 10)) : "");
+    const row = (y, i) => {
+      const mine = ms.filter((m) => m.version_id === y.id && m.result);
+      const r = { w: mine.filter((m) => m.result === "win").length, n: mine.length };
+      const s = steps.get(y.id);
+      const dif = i ? L.diff(U.listOf(vs[i - 1]), U.listOf(y)).map((c) => `${c.to > c.from ? "+" : "−"}${Math.abs(c.to - c.from)} ${c.name}`) : [];
+      return h("div", { class: "vr" }, h("b", { class: "vr-l" }, y.label), h("div", {}, h("p", {}, y.change_note || (i ? dif.length ? "" : "No list change" : "First version")), dif.length ? h("p", { class: "text-sm" }, dif.join(", ")) : null,
+        h("p", { class: "muted text-sm" }, [made(y), s && s.matchDelta != null ? `${s.matchDelta < 0 ? "−" : "+"}${Math.abs(s.matchDelta)} points in matches` : ""].filter(Boolean).join(", ")),
+        h("div", { class: "row vr-go" }, y === v ? h("span", { class: "muted text-sm" }, "Open now") : button("Open", async () => { D.versionId = y.id; D.part = "cards"; await draw(); }, "btn-xs"), button("Rename", () => renameVersion(y), "btn-xs btn-ghost"))),
+      r.n ? track(r) : h("span", { class: "muted text-sm" }, "No matches"), h("span", { class: "r num" }, r.n ? [h("b", {}, pctOf(r)), h("br"), h("span", { class: "muted text-sm" }, recOf(r))] : null));
+    };
+    fill($("dk-versions"), h("section", {}, head("Which change helped"), vs.length ? vs.map(row).reverse() : h("p", { class: "muted" }, "Save the list and it becomes the first version.")));
+  }
+
+  // ---------- the page ----------
+  const PARTS = [["cards", "Cards"], ["matchups", "Matchups"], ["hands", "Test hands"], ["versions", "Versions"]];
   let drawRun = 0;
   async function draw() {
     const run = ++drawRun;
     await flushDraft();
-    const G = U.game();
-    const all = await U.decks();
-    // A deck opened from search (Ctrl+K) may be retired or of another game than the filter.
-    const decks = all.filter((d) => d.id === D.id && D.asked === d.id || ((!G || d.game === G) && (d.active || B.retired)));
-    if (!decks.some((d) => d.id === D.id)) { D.id = await platform.settings.get("lastDeck"); D.versionId = null; }
-    if (!decks.some((d) => d.id === D.id)) D.id = decks.length ? decks[0].id : null;
-    const d = decks.find((y) => y.id === D.id) || null;
-    const record = new Map((await q(`SELECT deck_id, COUNT(*) AS n, SUM(result = 'win') AS w FROM ${T("matches")} WHERE done = 1 GROUP BY deck_id LIMIT 500`)).map((r) => [r.deck_id, `${r.w}-${r.n - r.w}`]));
-    const vs = d ? await U.versions(d.id) : [];
+    const d = (await U.decks()).find((y) => y.id === D.id) || null;
+    if (!d) return U.showTab("decks");
+    const vs = await U.versions(d.id);
     const v = vs.find((y) => y.id === D.versionId) || vs[vs.length - 1] || null;
-    const draft = d ? await platform.settings.get(`draft:${v ? v.id : `deck${d.id}`}`) : null;
+    const draft = await platform.settings.get(`draft:${v ? v.id : `deck${d.id}`}`);
+    const all = await U.loadAll(d.game);
+    const stacked = (await platform.settings.get("stacked")) !== false;
     if (run !== drawRun) return;
-    const same = B.d && d && B.d.id === d.id && (B.v ? B.v.id : null) === (v ? v.id : null);
-    const sameGame = B.d && d && B.d.game === d.game && $("b-search") && B.d.format === d.format;
+    const ms = all.matches.filter((m) => m.deck_id === d.id);
+    const same = B.d && B.d.id === d.id && (B.v ? B.v.id : null) === (v ? v.id : null);
+    const sameGame = B.d && B.d.game === d.game && $("b-search") && B.d.format === d.format;
     D.versionId = v ? v.id : null;
-    const list = L.SECTIONS[d ? d.game : "yugioh"] && rowsOf(v).map((e) => ({ ...e, section: e.section || L.SECTIONS[d.game][0] }));
-    Object.assign(B, { d, vs, v, decks, record, anyRetired: all.some((y) => !y.active), saved: JSON.stringify(list || []), list: Array.isArray(draft) ? draft : list || [] });
+    const list = rowsOf(v).map((e) => ({ ...e, section: e.section || L.SECTIONS[d.game][0] }));
+    const was = JSON.stringify(B.list);
+    Object.assign(B, { d, vs, v, stacked, saved: JSON.stringify(list), list: Array.isArray(draft) ? draft : list });
     if (!same) { B.hist = []; B.picked = null; B.shown = null; }
     drawn = "";
-    if (!d) {
-      fill(view, h("div", { class: "b-left" }, h("div", { id: "b-buttons", class: "b-buttons" })), h("div", { class: "panel empty-state" }, h("p", { class: "muted" }, "No decks yet. Press New deck, then search for cards or import a list (a .ydk file, Pokémon TCG Live / Limitless text, or a swudb.com deck).")));
-      return drawButtons();
-    }
     platform.settings.set("lastDeck", d.id).catch(() => {});
+    if (!PARTS.some(([p]) => p === D.part)) D.part = "cards";
+    const s = L.summary(ms, all.games);
+    const num = (r, t) => h("div", {}, h("b", { class: "num" }, pctOf(r)), h("span", {}, t));
+    fill($("dk-head"), h("button", { class: "ic dh-back", "aria-label": "Back to decks", onclick: () => U.showTab("decks") }, "‹"),
+      h("div", { class: "dh-name" }, h("h1", {}, d.name), h("p", { class: "muted" }, [L.GAMES[d.game], d.format, v && v.label, d.active ? "" : "retired"].filter(Boolean).join(", "))),
+      s.matches.n ? h("div", { class: "st" }, num(s.matches, `${recOf(s.matches)} matches`), num(s.first, "going first"), num(s.second, "going second")) : null);
+    $("dk-tabs").replaceChildren(...seg(PARTS, D.part, (p) => { D.part = p; draw().catch(fail); }).children);
+    for (const [p] of PARTS) $(`dk-${p}`).classList.toggle("hidden", p !== D.part);
+    document.querySelector("main").classList.toggle("fit", D.part === "cards");
+    drawButtons();
+    if (!same || was !== JSON.stringify(B.list)) told();
+    if (D.part === "matchups") return drawMatchups(ms, all.games);
+    if (D.part === "versions") return drawVersions(ms, all.games);
+    if (D.part === "hands") { window.tcgLab.show(d.id, v ? v.id : null, dirty()); return window.tcgLab.draw(); }
     if (!sameGame) {
-      fill(view, panes(), h("div", { class: "b-left" }, h("button", { class: "b-close btn btn-sm btn-circle", "aria-label": "Close the card", onclick: () => view.classList.remove("sheet") }, "✕"), h("div", { id: "b-card", class: "b-card" }), h("div", { id: "b-buttons", class: "b-buttons" })), h("div", { id: "b-mid", class: "b-mid" }), h("div", { id: "b-search", class: "b-search" }));
+      fill(view, panes(), h("div", { class: "b-left" }, h("button", { class: "b-close btn btn-sm btn-circle", "aria-label": "Close the card", onclick: () => view.classList.remove("sheet") }, "✕"), h("div", { id: "b-card", class: "b-card" })), h("div", { id: "b-mid", class: "b-mid" }), h("div", { id: "b-search", class: "b-search" }));
     }
     loadCatalogue(d.game);
     if (!B.picked && B.list.length) B.picked = B.shown = { e: B.list[0], section: B.list[0].section, c: null };
     drawMiddle();
-    drawButtons();
     drawPreview();
     if (!sameGame) { drawSearch(); search().catch(fail); } else markCounts();
   }
@@ -699,9 +756,15 @@
       drawPreview();
       drawSearch();
       return search();
-    }).catch((e) => { if (B.catFor === game) B.loading = false; note(`Couldn't get the card list (${String((e && e.message) || e)}). Open this tab again to retry; your decks still work.`); });
+    }).catch((e) => { if (B.catFor === game) B.loading = false; note(`Couldn't get the card list (${String((e && e.message) || e)}). Open this deck again to retry; your decks still work.`); });
   }
 
   addEventListener("pagehide", () => flushDraft().catch(() => {}));
-  window.tcgDecks = Object.freeze({ draw });
+  window.tcgDecks = Object.freeze({
+    draw,
+    /** What's open: the deck, its version, the list as edited (treat it as read-only) and the card list's find. */
+    current: () => (B.d ? { deck: B.d, version: B.v, list: B.list, saved: !dirty(), find } : null),
+    /** Change the open list, as one step that Undo takes back. */
+    setList: (list) => setList(list),
+  });
 })();

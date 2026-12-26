@@ -1,15 +1,16 @@
 <!doctype html>
-<html lang="en" data-theme="sideboard-dark">
+<html lang="en" data-theme="sideboard-light">
 <head>
   <meta charset="utf-8">
   <title>Sideboard</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#14161A">
+  <meta name="theme-color" content="#e2e2e2">
   <meta name="robots" content="noindex">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https:; connect-src 'self' https://*.supabase.co https://db.ygoprodeck.com; object-src 'none'; base-uri 'none'">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <script src="js/theme.js"></script>
   <link rel="stylesheet" href="style.css">
   <script src="config.js"></script>
   <script src="vendor/sql-wasm.js"></script>
@@ -19,86 +20,69 @@
   <script src="js/logic.js"></script>
   <script src="js/tools.js"></script>
   <script src="js/platform.js"></script>
-  
 </head>
 <body>
-  <main class="page page-wide">
-    <div class="page-header">
-      <h1>Sideboard</h1>
-      <p class="muted">Log matches, see your win rates and matchups, and keep your deck lists, for Pokémon, Yu-Gi-Oh and Star Wars Unlimited.</p>
+  <header class="rail">
+    <a class="logo" href="#home"><svg class="lgo" viewBox="54 106 404 282" aria-hidden="true"><rect x="186" y="112" width="140" height="232" rx="32" transform="rotate(25 256 430)" fill="#8c8c8c"/><rect x="170" y="96" width="172" height="264" rx="48" class="lgo-gap"/><rect x="186" y="112" width="140" height="232" rx="32" class="lgo-card"/><rect x="170" y="96" width="172" height="264" rx="48" transform="rotate(-25 256 430)" class="lgo-gap"/><rect x="186" y="112" width="140" height="232" rx="32" transform="rotate(-25 256 430)" class="lgo-card"/></svg>SIDEBOARD</a>
+    <nav class="rail-nav" aria-label="Main">
+      <button class="nv" data-tab="home">Home</button>
+      <button class="nv" data-tab="decks">Decks</button>
+      <button class="nv" data-tab="matches">Matches</button>
+      <button class="nv" data-tab="stats">Stats</button>
+    </nav>
+    <span class="spacer"></span>
+    <button class="ic" id="theme-flip"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9c-5 2-11-3-9-9z"/></svg></button>
+    <button class="nv nv-account" data-tab="account" aria-label="Account"><span class="nv-word">Account</span><span class="nv-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9zM4 21c0-4 3.500-6 8-6s8 2 8 6"/></svg></span><span class="dot hidden" id="sync-dot" title="Syncing needs attention"></span></button>
+    <button class="btn btn-primary rail-log" data-log>Log a match</button>
+  </header>
+
+  <main class="page">
+    <div class="top" id="top">
+      <h1 id="top-title">Home</h1>
+      <div class="seg" id="game-pick" role="group" aria-label="Game">
+        <button data-game="" aria-pressed="true">All</button>
+        <button data-game="yugioh" aria-pressed="false">Yu-Gi-Oh</button>
+        <button data-game="pokemon" aria-pressed="false">Pokémon</button>
+        <button data-game="swu" aria-pressed="false">Star Wars</button>
+      </div>
     </div>
 
-    <div class="row">
-      <div role="tablist" class="tabs tabs-box" id="tabs">
-        <button role="tab" class="tab tab-active" data-tab="log">Log</button>
-        <button role="tab" class="tab" data-tab="matches">Matches</button>
-        <button role="tab" class="tab" data-tab="stats">Stats</button>
-        <button role="tab" class="tab" data-tab="decks">Decks</button>
-        <button role="tab" class="tab" data-tab="tools">Tools</button>
-        <button role="tab" class="tab" data-tab="data">Data<span class="dot hidden" id="sync-dot" title="Syncing needs attention"></span></button>
-      </div>
-      <span class="spacer"></span>
-      <div class="join choice" id="game-pick" role="group" aria-label="Game">
-        <button class="btn btn-sm join-item" data-game="" aria-pressed="true">All</button>
-        <button class="btn btn-sm join-item" data-game="pokemon" aria-pressed="false">Pokémon</button>
-        <button class="btn btn-sm join-item" data-game="yugioh" aria-pressed="false">Yu-Gi-Oh</button>
-        <button class="btn btn-sm join-item" data-game="swu" aria-pressed="false">Star Wars</button>
-      </div>
-    </div>
+    <!-- home.js fills Home and the deck shelf. -->
+    <section id="view-home" class="view"></section>
+    <section id="view-decks" class="view hidden"></section>
 
-    <!-- Log a match: quicker than the sheet, keyboard all the way. -->
-    <section id="view-log" class="flex-col gap-4">
-      <div class="panel" id="log-panel"></div>
-      <div class="panel" id="log-open"></div>
-      <div class="panel" id="log-events"></div>
+    <!-- One deck: builder.js fills the header, the toolbar and each part. -->
+    <section id="view-deck" class="view hidden">
+      <header class="dh" id="dk-head"></header>
+      <div class="dk-bar"><div class="seg" id="dk-tabs" role="group" aria-label="Parts of the deck"></div><div class="dk-tools" id="b-buttons"></div></div>
+      <div id="dk-cards" class="builder"></div>
+      <div id="dk-matchups" class="view hidden"></div>
+      <div id="dk-hands" class="flex-col gap-4 hidden"></div>
+      <div id="dk-versions" class="view hidden"></div>
     </section>
 
-    <section id="view-matches" class="flex-col gap-4 hidden">
-      <div class="panel">
-        <div class="row">
-          <input class="input input-sm w-md" id="m-q" placeholder="Search opponents and notes" aria-label="Search">
-          <select class="select select-sm w-md" id="m-deck" aria-label="Deck"></select>
-          <span class="muted text-xs" id="m-count"></span>
-          <span class="spacer"></span>
-          <button class="btn btn-xs btn-ghost" id="m-export">Export CSV</button>
-        </div>
+    <section id="view-matches" class="view hidden">
+      <div class="m-find">
+        <input class="input" type="search" id="m-q" placeholder="Search opponents, notes and tags" aria-label="Search matches">
+        <select class="select" id="m-deck" aria-label="Deck"></select>
+        <div class="seg" id="m-res"></div>
       </div>
-      <div class="panel" id="m-results"></div>
+      <div id="m-results" class="view"></div>
+      <div class="row"><span class="muted text-sm" id="m-count"></span><span class="spacer"></span><button class="btn btn-sm" id="m-export">Export as CSV</button></div>
     </section>
 
-    <section id="view-stats" class="flex-col gap-4 hidden">
-      <div class="panel">
-        <div class="row" id="s-filters"></div>
-      </div>
-      <div class="stats" id="s-cards"></div>
-      <div class="panel">
-        <div class="row"><h3>Matchups</h3><span class="spacer"></span>
-          <label class="row-tight text-xs"><input type="checkbox" class="checkbox checkbox-sm" id="s-all"> Show matchups with fewer than <input class="input input-xs w-sm" id="s-min" type="number" min="1" value="5"> games</label></div>
-        <div id="s-matchups" class="tbl-wrap"></div>
-      </div>
-      <div class="panel"><div class="row"><h3>Win rate over time</h3><span class="spacer"></span>
-        <label class="row-tight text-xs">Last <input class="input input-xs w-sm" id="s-window" type="number" min="2" value="10"> matches</label></div><div class="chart" id="s-trend"></div></div>
-      <div class="panel"><h3>Deck versions: which change helped</h3><div id="s-versions" class="tbl-wrap"></div></div>
-      <div class="panel"><h3>Tags</h3><div id="s-tags" class="tbl-wrap"></div></div>
-      <div class="panel">
-        <div class="row"><h3>Search notes</h3><input class="input input-sm w-lg" id="s-notes" placeholder="e.g. Ash Blossom"><input class="input input-sm w-md" id="s-notes-opp" placeholder="against… (optional)"></div>
-        <div id="s-notes-out" class="tbl-wrap"></div>
-      </div>
-    </section>
+    <!-- stats.js -->
+    <section id="view-stats" class="view hidden"></section>
 
-    <!-- The deck builder: builder.js fills it (card and buttons, deck, search). -->
-    <section id="view-decks" class="builder hidden"></section>
-
-    <section id="view-tools" class="flex-col gap-4 hidden"></section>
-
-    <section id="view-data" class="flex-col gap-4 hidden">
-      <div class="panel" id="sync-panel"></div>
-      <div class="panel" id="backup-panel"></div>
-      <div class="panel">
-        <h3>Your testing spreadsheet</h3>
+    <section id="view-account" class="view hidden">
+      <div id="sync-panel" class="ab"></div>
+      <div id="look-panel"></div>
+      <div id="backup-panel" class="flex-col gap-3"></div>
+      <div class="flex-col gap-3">
+        <h2>Your testing spreadsheet</h2>
         <p class="muted">Save the sheet as CSV in Excel first (File → Save As → CSV). Columns: Game no., Deck variation, Date (DD/MM/YY), Opponent, Win/Loss, Match Record, Die Roll, G1–G3 Notes. Each "Deck variation" becomes a version of the deck you pick.</p>
         <div class="row">
-          <select class="select select-sm w-md" id="i-deck" aria-label="Deck"></select>
+          <select class="select w-md" id="i-deck" aria-label="Deck"></select>
           <button class="btn" id="i-open">Choose CSV…</button>
         </div>
         <div id="i-preview"></div>
@@ -106,15 +90,33 @@
     </section>
   </main>
 
+  <nav class="bar" aria-label="Main">
+    <button class="nv" data-tab="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10h-6v-7H9v7H3z"/></svg>Home</button>
+    <button class="nv" data-tab="decks"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h12v15H8zM4 7v14h12"/></svg>Decks</button>
+    <button class="plus" aria-label="Log a match" data-log><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button>
+    <button class="nv" data-tab="matches"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Matches</button>
+    <button class="nv" data-tab="stats"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V11M12 21V4M19 21v-7"/></svg>Stats</button>
+  </nav>
+
+  <!-- log.js -->
+  <dialog class="modal" id="log-dlg" aria-labelledby="log-title">
+    <div class="modal-box lg" id="log-box"></div>
+    <div class="modal-backdrop"><button type="button" aria-label="Close" tabindex="-1"></button></div>
+  </dialog>
+
   <dialog class="modal" id="dlg">
     <div class="modal-box flex-col gap-4">
-      <div class="row"><h3 id="dlg-title"></h3><span class="spacer"></span><button class="btn btn-sm btn-ghost" id="dlg-close" aria-label="Close">✕</button></div>
+      <div class="row"><h2 id="dlg-title"></h2><span class="spacer"></span><button class="btn btn-ghost btn-square" id="dlg-close" aria-label="Close">✕</button></div>
       <div id="dlg-body" class="flex-col gap-4"></div>
     </div>
     <div class="modal-backdrop"><button type="button" aria-label="Close"></button></div>
   </dialog>
 
   <script src="js/app.js"></script>
+  <script src="js/parts.js"></script>
+  <script src="js/log.js"></script>
+  <script src="js/home.js"></script>
+  <script src="js/stats.js"></script>
   <script src="js/proxies.js"></script>
   <script src="js/lab.js"></script>
   <script src="js/catalog.js"></script>

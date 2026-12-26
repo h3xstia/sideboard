@@ -1,0 +1,29 @@
+/* The two looks. daisyUI's tokens first, then this site's own: --md the hero's panel, --ln lines, --mu quiet text,
+   --ls the bars for losing. No colour except the cards' pictures. */
+[data-theme="sideboard-light"] {
+  color-scheme: light;
+  --color-base-100: #e2e2e2; --color-base-200: #f8f8f8; --color-base-300: #d3d3d3; --color-base-content: #1c1c1c;
+  --color-primary: #1c1c1c; --color-primary-content: #ffffff;
+  --color-neutral: #1c1c1c; --color-neutral-content: #ffffff;
+  --color-secondary: #8a8a8a; --color-secondary-content: #1c1c1c; --color-accent: #535353; --color-accent-content: #ffffff;
+  --color-info: #1c1c1c; --color-info-content: #ffffff; --color-success: #1c1c1c; --color-success-content: #ffffff;
+  --color-warning: #1c1c1c; --color-warning-content: #ffffff; --color-error: #1c1c1c; --color-error-content: #ffffff;
+  --md: #cacaca; --ln: #b9b9b9; --mu: #535353; --ls: #8a8a8a; --sl-yugioh: #1c1c1c; --sl-pokemon: #8a8a8a; --sl-swu: #ffffff;
+}
+[data-theme="sideboard-dark"] {
+  color-scheme: dark;
+  --color-base-100: #383838; --color-base-200: #4b4b4b; --color-base-300: #5a5a5a; --color-base-content: #f6f6f6;
+  --color-primary: #f6f6f6; --color-primary-content: #1c1c1c;
+  --color-neutral: #f6f6f6; --color-neutral-content: #1c1c1c;
+  --color-secondary: #9a9a9a; --color-secondary-content: #1c1c1c; --color-accent: #c9c9c9; --color-accent-content: #1c1c1c;
+  --color-info: #f6f6f6; --color-info-content: #1c1c1c; --color-success: #f6f6f6; --color-success-content: #1c1c1c;
+  --color-warning: #f6f6f6; --color-warning-content: #1c1c1c; --color-error: #f6f6f6; --color-error-content: #1c1c1c;
+  --md: #4b4b4b; --ln: #6e6e6e; --mu: #c9c9c9; --ls: #9a9a9a; --sl-yugioh: #0f0f0f; --sl-pokemon: #8a8a8a; --sl-swu: #ffffff;
+}
+[data-theme] {
+  --bg: var(--color-base-100); --pn: var(--color-base-200); --ink: var(--color-base-content);
+  --radius-selector: 0.5rem; --radius-field: 0.5rem; --radius-box: 0.875rem;
+  --size-selector: 0.25rem; --size-field: 0.25rem; --border: 1px; --depth: 0; --noise: 0;
+  --font-sans: "Archivo Variable", "Arial Nova", Arial, sans-serif;
+  --font-display: "Big Shoulders Display", "Archivo Narrow", Impact, sans-serif;
+}

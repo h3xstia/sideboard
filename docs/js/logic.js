@@ -194,7 +194,7 @@
     return { total, ready, toFetch, short, missing, fetch };
   }
   const cardId = (c) => (c.passcode ? `p:${c.passcode}` : c.set && c.number ? `s:${low(c.set)}:${low(c.number)}` : `n:${low(c.name)}`);
-  /** One row per card and section: the Decks tab can keep a card's copies apart ("1 A, 1 B, 2 A"). */
+  /** One row per card and section: the deck builder can keep a card's copies apart ("1 A, 1 B, 2 A"). */
   function merge(list) {
     const rows = new Map();
     for (const c of list) {

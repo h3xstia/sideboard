@@ -1,0 +1,141 @@
+/* A deck's page, and the deck builder on its Cards part. */
+#view-deck { gap: 1.25rem; }
+.dh { display: flex; align-items: center; gap: 0.5rem 1rem; flex-wrap: wrap; }
+.dh-back { margin-left: -0.875rem; font-size: 2.25rem; line-height: 1; padding-bottom: 0.35rem; }
+.dh-name { min-width: 0; flex: 1 1 16rem; }
+.dh h1 { overflow-wrap: anywhere; }
+.st { display: flex; gap: 2.25rem; }
+.st b { display: block; font-family: var(--font-display); font-weight: 800; font-size: 2.125rem; line-height: 1.05; }
+.st span { font-size: 0.875rem; color: var(--mu); }
+.dk-bar { display: flex; align-items: center; gap: 0.5rem 1.5rem; flex-wrap: wrap; }
+.dk-tools { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; flex-wrap: wrap; }
+.dk-tools .select { width: 10rem; }
+.vr { display: grid; grid-template-columns: 5rem minmax(0, 1fr) minmax(0, 18rem) 4rem; gap: 1rem; align-items: center; padding: 0.875rem 0; border-top: 1px solid var(--ln); }
+.hd + .vr { border-top: 0; }
+.vr-l { overflow-wrap: anywhere; }
+.vr-go { margin-top: 0.35rem; }
+
+/* On a wide window the builder fills it; the deck, the card text and the search results scroll on their own. */
+main.fit { max-width: 90rem; height: max(calc(100dvh - 4.5rem), 38rem); padding-block: 0.5rem 1.25rem; }
+main.fit #view-deck { flex: 1; min-height: 0; gap: 0.875rem; }
+.builder { flex: 1; min-height: 0; display: grid; grid-template-columns: 14rem minmax(0, 1fr) 18rem; gap: 2rem; }
+.b-left, .b-mid, .b-search { min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.b-card { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+.b-pic { position: relative; flex: 0 1 auto; width: 100%; aspect-ratio: 59 / 86; min-height: 9rem; display: grid; place-items: center; text-align: center; border-radius: 4.5% / 3.1%; background: var(--pn); overflow: hidden; }
+.b-pic.wide { aspect-ratio: 86 / 59; min-height: 0; }
+.b-pic-empty { border: 1px dashed var(--ln); padding: 1rem; background: none; }
+.b-pic.has-pic { background: none; }
+.b-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: top left; }
+.b-text { flex: 1 1 5rem; min-height: 4rem; overflow: auto; font-size: 0.875rem; }
+.b-text > b { font-size: 0.9375rem; }
+.b-text p { white-space: pre-line; margin-block: 0.4rem; }
+.b-qty { display: flex; flex-direction: column; gap: 0.2rem; }
+.b-n { min-width: 1.5rem; text-align: center; font-size: 1.125rem; }
+.b-head { min-height: 2rem; }
+.b-head .lk { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.b-deck { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.b-strip { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; align-items: center; }
+.b-count { color: var(--mu); font-size: 0.875rem; }
+.b-count b { color: var(--ink); font-size: 1rem; }
+.b-zones { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+.b-zone { min-width: 0; padding: 0.25rem; margin: -0.25rem; border-radius: 0.5rem; outline: 2px solid transparent; }
+.b-zone.over { outline-color: var(--ink); }
+.b-label { display: flex; align-items: baseline; gap: 0.5rem; font: 600 0.9375rem/1.4 var(--font-sans); margin-bottom: 0.35rem; }
+.b-label .muted { font-weight: 400; }
+.b-main { flex: 1; min-height: 8rem; overflow: auto; scrollbar-gutter: stable; }
+.b-empty { grid-column: 1 / -1; align-self: center; padding: 0.5rem 0; }
+.b-cells { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; align-content: start; align-items: start; grid-auto-rows: max-content; }
+.b-lead .b-cells { display: flex; flex-wrap: wrap; align-items: center; min-height: 5rem; }
+.b-lead .bt { height: 6.5rem; aspect-ratio: 88 / 63; }
+.b-lead .bt.tall { aspect-ratio: 63 / 88; }
+.stacked .b-cells { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+.stacked .b-side .b-cells, .stacked .b-extra .b-cells { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.bt.dup { display: none; }
+.q { position: absolute; right: 4px; bottom: 4px; min-width: 1.375rem; height: 1.375rem; padding: 0 0.25rem; display: grid; place-items: center; border-radius: 4px; background: var(--bg); color: var(--ink); font-weight: 600; font-size: 0.8125rem; }
+.b-turn { position: absolute; right: 0.4rem; bottom: 0.4rem; background: var(--bg); }
+.b-flip { position: absolute; left: 2px; bottom: 2px; opacity: 0; background: var(--bg); }
+.bt:hover .b-flip, .bt:focus-within .b-flip { opacity: 1; }
+.b-slot { aspect-ratio: 63 / 88; border: 1px solid var(--ln); opacity: 0.6; border-radius: 4px; }
+.bt { position: relative; aspect-ratio: 63 / 88; border-radius: 4px; background: var(--pn); overflow: hidden; cursor: grab; user-select: none; touch-action: manipulation; }
+.bt > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.bt-name { font-size: 0.6875rem; line-height: 1.2; padding: 0.25rem; display: block; overflow-wrap: anywhere; }
+.bt.has-pic .bt-name, .b-pic.has-pic .bt-name { visibility: hidden; }
+.bt.has-pic { background: none; }
+.bt:hover, .bt:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.b-ghost { position: fixed; left: 0; top: 0; z-index: 50; pointer-events: none; opacity: 0.9; }
+.b-ghost.off { opacity: 0.4; }
+.b-mark { opacity: 0.35; outline: 2px dashed var(--ink); outline-offset: -2px; }
+.b-cells:has(> .b-new) > .b-slot:last-child { display: none; }
+.b-search { position: relative; }
+.b-taking .b-search::after { content: "Drop here to remove"; position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; border-radius: 0.5rem; border: 2px dashed var(--mu); background: color-mix(in oklab, var(--bg) 85%, transparent); }
+.b-dragging, .b-dragging .bt { cursor: grabbing; }
+.b-form { display: flex; flex-direction: column; gap: 0.35rem; }
+.b-form > .b-line:first-child > span { display: none; }
+.b-form > .b-line:first-child > .input { height: 2.875rem; }
+.b-more > .b-form { padding-top: 0.5rem; }
+.b-more > summary { list-style: none; width: 100%; }
+.b-line { display: flex; align-items: center; gap: 0.35rem; }
+.b-line > span:first-child { width: 3.2rem; flex: none; }
+.b-line > .input, .b-line > .select { flex: 1 1 0; min-width: 0; width: 0; }
+.b-range { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.35rem; text-align: center; }
+.b-range .input { width: 100%; min-width: 0; }
+.b-range > span { min-width: 7rem; }
+.b-opts { flex-wrap: nowrap; }
+.b-opts .select { width: 6.5rem; flex: none; }
+.b-results { flex: 1; min-height: 8rem; overflow: auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; align-content: start; align-items: start; grid-auto-rows: max-content; }
+.b-results .bt.wide { aspect-ratio: 88 / 63; }
+.b-note { grid-column: 1 / -1; padding: 0.5rem 0; }
+.b-have { position: absolute; left: 2px; top: 2px; min-width: 1.25rem; padding: 0 0.25rem; border-radius: 4px; text-align: center; font-size: 0.75rem; font-weight: 700; background: var(--color-primary); color: var(--color-primary-content); }
+.b-have:empty { display: none; }
+.b-add { position: absolute; right: 2px; bottom: 2px; opacity: 0; min-width: 1.75rem; height: 1.75rem; min-height: 0; padding: 0; font-size: 1rem; border: 1px solid var(--color-primary-content); }
+.bt:hover .b-add { opacity: 1; }
+.b-panes, .b-close { display: none; }
+@media (max-width: 1250px) {
+  .builder { grid-template-columns: 11rem minmax(0, 1fr) 15rem; gap: 1.25rem; }
+  .b-main .b-cells { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .stacked .b-main .b-cells { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .stacked .b-side .b-cells, .stacked .b-extra .b-cells { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+  .b-results { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* Fingers: no hover, so buttons on cards always show; holding a card must not select or preview it. */
+@media (pointer: coarse) {
+  .bt { -webkit-touch-callout: none; -webkit-user-select: none; }
+  .bt img { pointer-events: none; }
+  .b-add { opacity: 1; min-width: 2.25rem; height: 2.25rem; min-height: 0; font-size: 1.1rem; }
+}
+
+/* Phones and small tablets: the deck and the search take turns, and the page scrolls. */
+@media (max-width: 850px) {
+  main.fit { height: auto; padding-block: 0.5rem calc(6.5rem + env(safe-area-inset-bottom)); }
+  .dh { flex-wrap: wrap; }
+  .dh h1 { font-size: 2.25rem; }
+  .dh-name { flex: 1 1 0; }
+  .st { width: 100%; justify-content: space-between; gap: 0.75rem; }
+  .st b { font-size: 1.875rem; }
+  .dk-bar { flex-direction: column; align-items: stretch; }
+  .dk-tools { margin-left: 0; }
+  .dk-tools > .dropdown { margin-left: auto; }
+  .dk-tools > .select { flex: 1 1 6rem; min-width: 0; width: auto; }
+  .builder { display: flex; flex-direction: column; gap: 0.75rem; }
+  .b-panes { display: flex; }
+  .b-panes .btn { flex: 1; }
+  .b-left { display: contents; }
+  .builder[data-pane="deck"] > .b-search, .builder[data-pane="search"] > .b-mid { display: none; }
+  .b-main { overflow: visible; }
+  .b-cells, .b-main .b-cells, .stacked .b-cells, .stacked .b-main .b-cells, .stacked .b-side .b-cells, .stacked .b-extra .b-cells { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; min-height: 3rem; }
+  .b-slot { display: none; }
+  .b-search .b-results { overflow: auto; height: 62dvh; flex: none; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .vr { grid-template-columns: 2.75rem minmax(0, 1fr) 3.5rem; }
+  .vr .trk { display: none; }
+  .vr > .muted { grid-column: 3; grid-row: 1; text-align: right; }
+  .vr > .r:empty { display: none; }
+  /* The tapped card slides up as a sheet. */
+  .b-card { display: none; }
+  .sheet .b-card { display: grid; grid-template-columns: 40% minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; position: fixed; inset: auto 0 0 0; z-index: 40; height: 21rem; padding: 0.75rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--ln); border-radius: 1rem 1rem 0 0; box-shadow: 0 -0.5rem 2rem rgb(0 0 0 / 0.3); }
+  .sheet .b-close { display: inline-flex; position: fixed; z-index: 41; right: 0.75rem; bottom: calc(18rem + env(safe-area-inset-bottom)); }
+  .sheet .b-pic, .sheet .b-pic.wide { height: 100%; aspect-ratio: auto; }
+  .sheet .b-text { padding-top: 0.75rem; padding-right: 3rem; }
+  .sheet .b-qty { grid-column: 1 / -1; }
+  .sheet .b-qty .btn { width: 3rem; height: 2.5rem; font-size: 1.2rem; }
+}

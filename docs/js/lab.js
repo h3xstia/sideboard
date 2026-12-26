@@ -1,6 +1,6 @@
-// TCG tracker: the Tools tab (deckbuilding lab). Uses tcgTools (tools.js) for the maths and tcgUI (app.js) for
+// TCG tracker: Test hands on a deck's page (the deckbuilding lab). Uses tcgTools (tools.js) for the maths and tcgUI (app.js) for
 // helpers. Card groups and combos are kept per deck in settings `lab:<deckId>`; card data for the SWU curve and
-// the Yu-Gi-Oh card types comes from the same APIs the Decks tab already uses.
+// the Yu-Gi-Oh card types comes from the same APIs the deck builder already uses.
 (() => {
   "use strict";
   const M = window.tcgTools;
@@ -37,16 +37,11 @@
 
   // ---------- page ----------
   async function draw() {
-    const view = $("view-tools");
-    const G = U.game();
-    const decks = (await U.decks()).filter((d) => !G || d.game === G);
-    if (!decks.length) return fill(view, h("div", { class: "panel" }, h("h3", {}, "Deckbuilding tools"), h("p", { class: "muted" }, "Make a deck with a list first (Decks tab). The tools work on your saved lists."), testingCalcs(null)));
-    if (!decks.some((d) => d.id === LAB.deckId)) { LAB.deckId = (decks.find((d) => d.active) || decks[0]).id; LAB.versionId = null; LAB.hand = null; LAB.sims = {}; }
-    const d = decks.find((y) => y.id === LAB.deckId);
+    const view = $("dk-hands");
+    const d = (await U.decks()).find((y) => y.id === LAB.deckId);
+    if (!d) return;
     const vs = await U.versions(d.id);
-    const v = vs.find((y) => y.id === LAB.versionId) || vs[vs.length - 1] || null;
-    if (!v || v.id !== LAB.versionId) { LAB.hand = null; LAB.sims = {}; }
-    LAB.versionId = v ? v.id : null;
+    const v = vs.find((y) => y.id === LAB.versionId) || null;
     const list = U.listOf(v);
     const cards = mainCards(list, d.game);
     const cfg = await loadCfg(d.id);
@@ -54,16 +49,11 @@
     const base = M.RULES[d.game];
     const rules = Object.assign({}, base, { hand: cfg.hand || base.hand, draw: cfg.draw || base.draw });
     const N = cards.reduce((a, c) => a + c.qty, 0);
-    const ctx = { d, v, vs, list, cards, cfg, rules, N, G };
+    const ctx = { d, v, vs, list, cards, cfg, rules, N };
 
-    const dsel = h("select", { class: "select select-sm w-md" }, decks.map((y) => option(y.id, `${y.name}${G ? "" : ` (${L.GAMES[y.game]})`}`, y.id === d.id)));
-    dsel.onchange = () => { LAB.deckId = Number(dsel.value); LAB.versionId = null; draw().catch(fail); };
-    const vsel = h("select", { class: "select select-sm w-sm" }, vs.map((y) => option(y.id, y.label, y === v)));
-    vsel.onchange = () => { LAB.versionId = Number(vsel.value); draw().catch(fail); };
     const num = (value, onset, min, max) => { const i = h("input", { class: "input input-sm w-sm", type: "number", min, max, value }); i.onchange = () => onset(Number(i.value)); return i; };
     const setup = h("div", { class: "panel" },
-      h("div", { class: "row" }, h("h3", {}, "Deckbuilding tools"), h("span", { class: "spacer" }),
-        field("Deck", dsel), vs.length ? field("Version", vsel) : null),
+      h("div", { class: "row" }, h("h3", {}, "Your opening hand"), LAB.unsaved ? h("span", { class: "muted text-xs" }, "From the saved list, without your unsaved changes.") : null),
       N ? h("div", { class: "row" },
         h("span", { class: "muted text-xs" }, `${N} cards in the ${d.game === "pokemon" ? "deck" : "main deck"}`),
         field("Opening hand", num(rules.hand, safe(async (n) => { cfg.hand = n > 0 ? n : null; await saveCfg(d.id, cfg); draw(); }), 1, 20)),
@@ -72,8 +62,8 @@
         field(`${rules.turn}s shown`, num(LAB.maxTurn, (n) => { LAB.maxTurn = Math.min(10, Math.max(1, n || 5)); draw().catch(fail); }, 1, 10)),
         h("span", { class: "muted text-xs" }, seenText(rules, d.game))) : null);
 
-    if (!N) return fill(view, setup, h("div", { class: "panel" }, h("p", { class: "muted" }, "This version has no main deck yet. Add its list in the Decks tab.")), testingPanel(ctx));
-    const out = [setup, handPanel(ctx), groupsPanel(ctx), combosPanel(ctx), copiesPanel(ctx)];
+    if (!N) return fill(view, setup, h("div", { class: "panel" }, h("p", { class: "muted" }, "This version has no main deck yet. Add cards on the Cards part, and save.")), testingPanel(ctx));
+    const out = [handPanel(ctx), setup, groupsPanel(ctx), combosPanel(ctx), copiesPanel(ctx)];
     if (d.game === "pokemon") out.push(pokemonPanel(ctx));
     if (d.game === "yugioh") out.push(ygoPanel(ctx));
     if (d.game === "swu") out.push(swuPanel(ctx));
@@ -458,8 +448,11 @@
         h("div", { class: "row" }, field("Margin ±%", margin), o3)));
   }
 
-  /** Have the tab show this version next (Test hands on the Decks tab). */
-  function show(deckId, versionId) { Object.assign(LAB, { deckId, versionId, hand: null, sims: {} }); }
+  /** Which deck and version to show next. */
+  function show(deckId, versionId, unsaved) {
+    if (LAB.deckId !== deckId || LAB.versionId !== versionId) Object.assign(LAB, { hand: null, sims: {}, size: null });
+    Object.assign(LAB, { deckId, versionId, unsaved: !!unsaved });
+  }
 
   window.tcgLab = { draw, show };
 })();

@@ -9,16 +9,12 @@ body {
   font-size: 0.9375rem;
   line-height: 1.5;
 }
-h1, h2, h3, h4, .font-display {
-  font-family: var(--font-display);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-  margin: 0;
-}
-h1 { font-size: 1.75rem; }
-h2 { font-size: 1.375rem; }
-h3 { font-size: 1.125rem; }
+h1, h2, h3, h4, .font-display { font-family: var(--font-display); font-weight: 800; line-height: 1.1; margin: 0; }
+h1 { font-size: 2.875rem; line-height: 1; }
+h2 { font-size: 1.625rem; }
+h3 { font-size: 1.375rem; }
+h4 { font-size: 1.125rem; }
+b, strong { font-weight: 600; }
 p { margin: 0; }
 
 /* Scrollbars: thin, and in the skin's colours. */
@@ -61,9 +57,9 @@ html { scrollbar-color: color-mix(in oklab, var(--color-base-content) 28%, trans
 .mt-2 { margin-top: 0.5rem; } .mt-4 { margin-top: 1rem; } .mb-2 { margin-bottom: 0.5rem; }
 
 /* Text */
-.text-xs { font-size: 0.75rem; } .text-sm { font-size: 0.8125rem; }
+.text-xs { font-size: 0.8125rem; } .text-sm { font-size: 0.875rem; }
 .text-lg { font-size: 1.125rem; } .font-semibold { font-weight: 600; }
-.muted { color: color-mix(in oklab, var(--color-base-content) 65%, transparent); }
+.muted { color: var(--mu); }
 .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Surfaces */
@@ -71,39 +67,13 @@ html { scrollbar-color: color-mix(in oklab, var(--color-base-content) 28%, trans
 .rounded-field { border-radius: var(--radius-field); }
 .border-base { border: var(--border) solid var(--color-base-300); }
 
-/* Page: one centered column, same width and spacing on every screen.
-   .page-wide for reference pages that need more room. .page-header for title + intro. */
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  width: 100%;
-  max-width: 56rem;
-  margin-inline: auto;
-  padding: 2rem;
-}
-.page-wide { max-width: 80rem; }
-.page-header { display: flex; flex-direction: column; gap: 0.25rem; }
-
-/* Tabs. Top-level tabs of a module: tabs-box. Tabs inside a view: tabs-border.
-   A tab box is as wide as its tabs and wraps when the window is narrow. */
-.tabs-box { width: fit-content; max-width: 100%; }
-
-/* Nothing here yet: centred, quiet. Put a short hint and, if there is one, the button to start. */
-.empty-state {
-  display: flex; flex-direction: column; align-items: center; gap: 0.75rem;
-  padding: 2.5rem 1rem; text-align: center;
-  color: color-mix(in oklab, var(--color-base-content) 65%, transparent);
-}
-
 /*
    The More menu: the rarer actions, one per line, grouped, never wrapping.
    <details class="dropdown dropdown-end"><summary class="btn btn-sm btn-ghost">More ▾</summary>
    <div class="dropdown-content more-menu"><div class="menu-head">…</div><button>…</button></div></details>
 */
-.more-menu { width: 17rem; padding: 0.4rem; margin-top: 0.3rem; background: var(--color-base-200); border: 1px solid var(--color-base-300); border-radius: var(--radius-box); z-index: 20; display: flex; flex-direction: column; }
-.more-menu > button, .more-menu > .menu-field { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; text-align: left; white-space: nowrap; padding: 0.4rem 0.6rem; border-radius: var(--radius-field); background: transparent; border: 0; color: inherit; font: inherit; font-size: 0.875rem; cursor: pointer; }
+.more-menu { width: 17rem; padding: 0.4rem; margin-top: 0.3rem; background: var(--color-base-200); border: 1px solid var(--ln); border-radius: var(--radius-box); z-index: 20; display: flex; flex-direction: column; }
+.more-menu > button, .more-menu > .menu-field { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; text-align: left; white-space: nowrap; padding: 0.4rem 0.6rem; border-radius: var(--radius-field); background: transparent; border: 0; color: inherit; font: inherit; font-size: 0.9375rem; cursor: pointer; }
 .more-menu > button:hover, .more-menu > .menu-field:hover { background: var(--color-base-300); }
-.more-menu > button.danger { color: var(--color-error); }
-.more-menu .menu-head { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.6; padding: 0.5rem 0.6rem 0.2rem; }
-.more-menu .menu-head:not(:first-child) { border-top: 1px solid var(--color-base-300); margin-top: 0.3rem; }
+.more-menu .menu-head { font-size: 0.8125rem; color: var(--mu); padding: 0.5rem 0.6rem 0.2rem; }
+.more-menu .menu-head:not(:first-child) { border-top: 1px solid var(--ln); margin-top: 0.3rem; }

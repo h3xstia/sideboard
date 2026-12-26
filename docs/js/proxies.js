@@ -86,7 +86,7 @@ Promise.all(I.map(function (i) { return new Promise(function (done) {
     return page(title, game, faces, urls);
   }
 
-  // ---------------- the dialog (Decks tab) ----------------
+  // ---------------- the dialog ----------------
   async function open(d, v) {
     const U = root.tcgUI;
     const { h, fill, openDlg, closeDlg, table } = U;

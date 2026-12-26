@@ -62,7 +62,7 @@
     if (!unsaved || !mine) return saving;
     unsaved = false;
     const bytes = db.export();
-    saving = write("main", "db", bytes).catch((e) => { unsaved = true; notify(`Couldn't save: ${(e && e.message) || e}. Make a backup from the Data tab.`, "error"); });
+    saving = write("main", "db", bytes).catch((e) => { unsaved = true; notify(`Couldn't save: ${(e && e.message) || e}. Make a backup from the Account page.`, "error"); });
     return saving;
   }
   function touch() {

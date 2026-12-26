@@ -6,7 +6,11 @@
 @source "../docs/js/*.js";
 @source inline("alert-info alert-success alert-warning alert-error");
 @plugin "daisyui" { themes: false; }
-@font-face { font-family: "Space Grotesk"; font-weight: 600; font-display: swap; src: url("vendor/space-grotesk-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Archivo Variable"; font-weight: 100 900; font-display: swap; src: url("vendor/archivo-latin-wght-normal.woff2") format("woff2"); }
+@font-face { font-family: "Big Shoulders Display"; font-weight: 800; font-display: swap; src: url("vendor/big-shoulders-display-latin-800-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; font-display: swap; src: url("vendor/barlow-condensed-latin-700-normal.woff2") format("woff2"); }
 @import "./kit.css";
-@import "./theme-dark.css";
+@import "./themes.css";
 @import "./layout.css";
+@import "./pages.css";
+@import "./builder.css";

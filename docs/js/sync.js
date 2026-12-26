@@ -1,4 +1,4 @@
-// The Data tab: syncing through your own Supabase project, backups, and bringing in older data (window.tcgSync).
+// The Account page: syncing through your own Supabase project, backups, and bringing in older data (window.tcgSync).
 // Every device keeps a full copy, so everything works offline; changes are sent when there's a connection.
 // platform.js marks changed rows and merges what arrives; this file signs in and carries rows back and forth.
 (() => {
@@ -76,7 +76,7 @@
         const kept = n ? ` ${n} ${n === 1 ? "change is" : "changes are"} saved here and will be sent later.` : "";
         const why = e.status === 404 || e.code === "PGRST205" || e.code === "42501" ? "The Supabase table isn't set up. Run supabase/setup.sql in its SQL Editor" : (e && e.message) || String(e);
         say(`${why}.${kept}`, !(e.offline && navigator.onLine === false));
-        if (e instanceof SignedOut) { session = null; await syncing.session(null); if ($("view-data") && !$("view-data").classList.contains("hidden")) drawSync(); }
+        if (e instanceof SignedOut) { session = null; joining = false; await syncing.session(null); if (!$("view-account").classList.contains("hidden")) drawSync(); }
       } finally { running = null; }
     })();
     return running;
@@ -89,29 +89,30 @@
   setInterval(() => { if (!document.hidden) sync(); }, 60000);
 
   // ---------- the panels ----------
-  let joining = false; // the form makes an account instead of signing in
+  let joining = true; // the form makes an account instead of signing in
   function drawSync() {
     const box = $("sync-panel");
     const line = h("p", { id: "sync-status", class: `text-xs ${status.bad ? "bad" : "muted"}`, role: "status" }, status.text);
     const conf = window.tcgConfig || {};
     if (session) {
-      return fill(box, h("h3", {}, "Sync"), h("p", {}, `Signed in as ${session.email}. Decks, matches, events, side plans and tags sync between your devices.`), line,
-        h("div", { class: "row" }, h("button", { class: "btn btn-sm btn-primary", onclick: () => sync() }, "Sync now"), h("button", { class: "btn btn-sm btn-ghost", onclick: safe(async () => {
+      return fill(box, h("h1", { class: "find" }, "Your account"), h("p", {}, `Signed in as ${session.email}. Decks, matches, events, side plans and tags sync between your devices.`), line,
+        h("div", { class: "row" }, h("button", { class: "btn btn-primary", onclick: () => sync() }, "Sync now"), h("button", { class: "btn", onclick: safe(async () => {
           const n = await syncing.waiting();
           if (!(await confirmBox("Sign out on this device?", `Your data stays here, but stops syncing.${n ? ` ${n} changes haven't been sent yet.` : ""}`, "Sign out"))) return;
           call("/auth/v1/logout?scope=local", { method: "POST" }).catch(() => {});
           session = null;
+          joining = false;
           await syncing.session(null);
           say("");
           drawSync();
         }) }, "Sign out")));
     }
-    if (!conf.supabaseUrl || !conf.supabaseKey) return fill(box, h("h3", {}, "Sync"), h("p", { class: "muted" }, "Not set up yet: your data stays on this device."));
-    const email = h("input", { class: "input", type: "email", autocomplete: "username", name: "email", required: true });
-    const pass = h("input", { class: "input", type: "password", autocomplete: joining ? "new-password" : "current-password", name: "password", required: true, minlength: joining ? 8 : undefined });
-    const again = joining && h("input", { class: "input", type: "password", autocomplete: "new-password", name: "again", required: true });
-    const go = h("button", { class: "btn btn-primary", type: "submit" }, joining ? "Create account" : "Sign in");
-    const swap = h("button", { class: "btn btn-ghost", type: "button", onclick: () => { joining = !joining; say(""); drawSync(); } }, joining ? "I have an account" : "Create an account");
+    if (!conf.supabaseUrl || !conf.supabaseKey) return fill(box, h("h1", { class: "find" }, "Your account"), h("p", { class: "muted" }, "Not set up yet: your data stays on this device."));
+    const email = h("input", { class: "input w-full", type: "email", autocomplete: "username", name: "email", required: true });
+    const pass = h("input", { class: "input w-full", type: "password", autocomplete: joining ? "new-password" : "current-password", name: "password", required: true, minlength: joining ? 8 : undefined });
+    const again = joining && h("input", { class: "input w-full", type: "password", autocomplete: "new-password", name: "again", required: true });
+    const go = h("button", { class: "btn btn-primary w-full", type: "submit" }, joining ? "Create account" : "Sign in");
+    const swap = window.tcgParts.seg([["join", "Create account"], ["in", "Sign in"]], joining ? "join" : "in", (v) => { joining = v === "join"; say(""); drawSync(); }, "Create an account or sign in");
     const enter = async (c, t) => {
       if ((await syncing.state("user")) !== t.user.id) { await syncing.all(); await syncing.state("user", t.user.id); }
       await keep(c, t);
@@ -133,13 +134,15 @@
         drawSync();
       } catch (e) { say(`${String(e.message).replace(/\.$/, "")}.`, true); } finally { go.disabled = false; }
     });
-    const form = h("form", { class: "row", onsubmit: (e) => { e.preventDefault(); submit(); } }, field("Email", email), field("Password", pass), again && field("Password again", again), go, swap);
-    fill(box, h("h3", {}, joining ? "Create an account" : "Sync"),
-      h("p", { class: "muted" }, joining ? "An account keeps your decks and matches the same on all your devices. Use at least 8 characters, and a password you don't use anywhere else: there's no reset by email." : "Sign in on each device to share your decks and matches between them. You can also use Sideboard without an account; your data then stays on this device."), form, line);
+    const form = h("form", { class: "ab-form", onsubmit: (e) => { e.preventDefault(); submit(); } }, field("Email", email), field("Password", pass),
+      again && [field("Password again", again), h("p", { class: "muted text-sm" }, "At least 8 characters, and one you don't use anywhere else: it can't be reset by email yet.")], line, go);
+    fill(box, h("h1", { class: "find" }, joining ? "Your decks and matches, on every device" : "Welcome back"),
+      h("p", { class: "muted" }, joining ? "Everyone gets their own private decks and matches." : "Sign in to bring your decks and matches to this device."), swap, form,
+      window.tcgParts.link("Use it on this device without an account", () => window.tcgUI.showTab("home")));
   }
   function drawBackup() {
     const count = (s) => `${s.tables.decks.length} decks and ${(s.tables.matches || []).length} matches`;
-    fill($("backup-panel"), h("h3", {}, "Backup, and bringing in older data"),
+    fill($("backup-panel"), h("h2", {}, "Backup, and bringing in older data"),
       h("p", { class: "muted" }, "A backup holds your decks, matches, events, side plans and tags. You can also open a copy of an older tracker's .db file here."),
       h("div", { class: "row" },
         h("button", { class: "btn", onclick: safe(async () => { const s = await window.tcgData.snapshot(); await platform.files.save(`sideboard-${window.tcgUI.today()}.json`, JSON.stringify(s)); }) }, "Save a backup"),

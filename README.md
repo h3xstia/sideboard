@@ -14,6 +14,6 @@ On a phone, open the site and choose Share > Add to Home Screen to use it like a
 
 ## Credits
 
-Pokémon cards: [TCGdex](https://github.com/tcgdex/cards-database) and [pokemon-tcg-data](https://github.com/PokemonTCG/pokemon-tcg-data), pictures from Limitless. Yu-Gi-Oh cards: YGOPRODeck. Star Wars Unlimited cards: swu-db.com. Built with sql.js, daisyUI, Tailwind CSS and Space Grotesk.
+Pokémon cards: [TCGdex](https://github.com/tcgdex/cards-database) and [pokemon-tcg-data](https://github.com/PokemonTCG/pokemon-tcg-data), pictures from Limitless. Yu-Gi-Oh cards: YGOPRODeck. Star Wars Unlimited cards: swu-db.com. Built with sql.js, daisyUI, Tailwind CSS, and the typefaces Archivo, Big Shoulders Display and Barlow Condensed (SIL Open Font License).
 
 Sideboard is an unofficial fan project. Card names, text and pictures belong to their publishers.
