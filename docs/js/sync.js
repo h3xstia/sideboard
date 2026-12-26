@@ -106,7 +106,7 @@
           drawSync();
         }) }, "Sign out")));
     }
-    if (!conf.supabaseUrl || !conf.supabaseKey) return fill(box, h("h3", {}, "Sync"), h("p", { class: "muted" }, "Not set up yet: your data stays on this device. The steps are in the project's README, under Syncing."));
+    if (!conf.supabaseUrl || !conf.supabaseKey) return fill(box, h("h3", {}, "Sync"), h("p", { class: "muted" }, "Not set up yet: your data stays on this device."));
     const email = h("input", { class: "input", type: "email", autocomplete: "username", name: "email", required: true });
     const pass = h("input", { class: "input", type: "password", autocomplete: joining ? "new-password" : "current-password", name: "password", required: true, minlength: joining ? 8 : undefined });
     const again = joining && h("input", { class: "input", type: "password", autocomplete: "new-password", name: "again", required: true });
