@@ -89,6 +89,7 @@
   setInterval(() => { if (!document.hidden) sync(); }, 60000);
 
   // ---------- the panels ----------
+  let joining = false; // the form makes an account instead of signing in
   function drawSync() {
     const box = $("sync-panel");
     const line = h("p", { id: "sync-status", class: `text-xs ${status.bad ? "bad" : "muted"}`, role: "status" }, status.text);
@@ -106,22 +107,35 @@
         }) }, "Sign out")));
     }
     if (!conf.supabaseUrl || !conf.supabaseKey) return fill(box, h("h3", {}, "Sync"), h("p", { class: "muted" }, "Not set up yet: your data stays on this device. The steps are in the project's README, under Syncing."));
-    const email = h("input", { class: "input", type: "email", autocomplete: "username", name: "email" });
-    const pass = h("input", { class: "input", type: "password", autocomplete: "current-password", name: "password" });
-    const go = h("button", { class: "btn btn-primary", type: "submit" }, "Sign in");
-    const form = h("form", { class: "row", onsubmit: (e) => { e.preventDefault(); signIn(); } }, field("Email", email), field("Password", pass), go);
-    const signIn = safe(async () => {
+    const email = h("input", { class: "input", type: "email", autocomplete: "username", name: "email", required: true });
+    const pass = h("input", { class: "input", type: "password", autocomplete: joining ? "new-password" : "current-password", name: "password", required: true, minlength: joining ? 8 : undefined });
+    const again = joining && h("input", { class: "input", type: "password", autocomplete: "new-password", name: "again", required: true });
+    const go = h("button", { class: "btn btn-primary", type: "submit" }, joining ? "Create account" : "Sign in");
+    const swap = h("button", { class: "btn btn-ghost", type: "button", onclick: () => { joining = !joining; say(""); drawSync(); } }, joining ? "I have an account" : "Create an account");
+    const enter = async (c, t) => {
+      if ((await syncing.state("user")) !== t.user.id) { await syncing.all(); await syncing.state("user", t.user.id); }
+      await keep(c, t);
+      joining = false;
+      drawSync();
+      await sync();
+    };
+    const submit = safe(async () => {
+      if (again && again.value !== pass.value) return say("The two passwords don't match.", true);
       go.disabled = true;
       try {
         const c = { url: conf.supabaseUrl.trim().replace(/\/+$/, ""), key: conf.supabaseKey.trim() };
-        const t = await call("/auth/v1/token?grant_type=password", { method: "POST", auth: false, conf: c, body: { email: email.value.trim(), password: pass.value } });
-        if ((await syncing.state("user")) !== t.user.id) { await syncing.all(); await syncing.state("user", t.user.id); }
-        await keep(c, t);
+        const body = { email: email.value.trim(), password: pass.value };
+        const t = await call(joining ? "/auth/v1/signup" : "/auth/v1/token?grant_type=password", { method: "POST", auth: false, conf: c, body });
+        if (t.access_token) return await enter(c, t);
+        // Supabase is set to confirm addresses: the account works once the link in the email is opened.
+        joining = false;
+        say(`Check ${body.email} for a link to confirm your account, then sign in here.`);
         drawSync();
-        await sync();
-      } catch (e) { say(`${e.message}.`, true); } finally { go.disabled = false; }
+      } catch (e) { say(`${String(e.message).replace(/\.$/, "")}.`, true); } finally { go.disabled = false; }
     });
-    fill(box, h("h3", {}, "Sync"), h("p", { class: "muted" }, "Sign in on each device to share your decks and matches between them."), form, line);
+    const form = h("form", { class: "row", onsubmit: (e) => { e.preventDefault(); submit(); } }, field("Email", email), field("Password", pass), again && field("Password again", again), go, swap);
+    fill(box, h("h3", {}, joining ? "Create an account" : "Sync"),
+      h("p", { class: "muted" }, joining ? "An account keeps your decks and matches the same on all your devices. Use at least 8 characters, and a password you don't use anywhere else: there's no reset by email." : "Sign in on each device to share your decks and matches between them. You can also use Sideboard without an account; your data then stays on this device."), form, line);
   }
   function drawBackup() {
     const count = (s) => `${s.tables.decks.length} decks and ${(s.tables.matches || []).length} matches`;
