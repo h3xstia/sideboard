@@ -163,7 +163,8 @@
         h("button", { class: "btn btn-xs", disabled: !n, "aria-label": `One fewer in ${L.SECTION_NAME[s]}`, onclick: () => setList(C.remove(B.list, e, s)) }, "−"),
         h("b", { class: "b-n" }, n),
         h("button", { class: "btn btn-xs", "aria-label": `One more in ${L.SECTION_NAME[s]}`, onclick: () => addCard(m.section ? e : C.toEntry(m.c), c, s) }, "+"));
-    }));
+    }), h("div", { class: "row-tight" }, h("button", { class: "lk text-sm", onclick: safe(() => window.tcgDeckTools.keep({ ...(m.section ? e : C.toEntry(m.c)), section: m.section || C.sectionFor(c, "main") })) }, "Maybe"),
+      h("button", { class: "lk text-sm", onclick: safe(() => openTool("synergy", { ...(m.section ? e : C.toEntry(m.c)), section: m.section || C.sectionFor(c, "main") })) }, "Synergy")));
   }
 
   // ---------- the deck in the middle ----------
@@ -675,7 +676,7 @@
     if (B.d !== d) return;
     fill($("dk-matchups"), weak, goals,
       h("section", {}, head("Match win rate by opponent", h("span", { class: "muted text-sm" }, "Thin line: likely range for that many matches")), rows.length ? matchupRows(rows) : h("p", { class: "muted" }, "No finished matches with this deck yet.")),
-      v ? h("section", {}, head(`Side plans for ${v.label}`, plans.length ? button("Open as a sheet", () => window.tcgInsight.sheet(d, v), "btn-sm") : null, button(plans.length ? "Edit side plans" : "Add a side plan", async () => { await U.sidePlans(d, v); await draw(); }, "btn-sm")),
+      v ? h("section", {}, head(`Side plans for ${v.label}`, plans.length ? button("Open as a sheet", () => window.tcgInsight.sheet(d, v), "btn-sm") : null, d.game === "pokemon" ? null : button("Open the planner", () => openTool("side"), "btn-sm"), button(plans.length ? "Edit side plans" : "Add a side plan", async () => { await U.sidePlans(d, v); await draw(); }, "btn-sm")),
         plans.length ? h("div", { class: "pls" }, plans.map((p) => h("div", { class: "pl" }, h("b", { class: "pl-t" }, p.opp), h("b", {}, "In"), h("span", {}, p.cards_in || "Nothing"), h("b", {}, "Out"), h("span", {}, p.cards_out || "Nothing"), p.note ? [h("b", {}, "Note"), h("span", {}, p.note)] : null)))
           : h("p", { class: "muted" }, "Write down what to swap in and out against a deck. It comes up before game 2 when you log a match.")) : null);
   }
@@ -697,7 +698,7 @@
   }
 
   // ---------- the page ----------
-  const PARTS = [["cards", "Cards"], ["matchups", "Matchups"], ["hands", "Test hands"], ["versions", "Versions"]];
+  const PARTS = [["cards", "Cards"], ["matchups", "Matchups"], ["hands", "Test hands"], ["tools", "Tools"], ["versions", "Versions"]];
   let drawRun = 0;
   async function draw() {
     const run = ++drawRun;
@@ -728,11 +729,13 @@
       s.matches.n ? h("div", { class: "st" }, num(s.matches, `${recOf(s.matches)} matches`), num(s.first, "going first"), num(s.second, "going second")) : null);
     $("dk-tabs").replaceChildren(...seg(PARTS, D.part, (p) => { D.part = p; draw().catch(fail); }).children);
     for (const [p] of PARTS) $(`dk-${p}`).classList.toggle("hidden", p !== D.part);
+    $("dk-strip").classList.toggle("hidden", D.part !== "cards");
     document.querySelector("main").classList.toggle("fit", D.part === "cards");
     drawButtons();
     if (!same || was !== JSON.stringify(B.list)) told();
     if (D.part === "matchups") return drawMatchups(ms, all.games);
     if (D.part === "versions") return drawVersions(ms, all.games);
+    if (D.part === "tools") return window.tcgDeckTools.drawPart($("dk-tools"));
     if (D.part === "hands") { window.tcgLab.show(d.id, v ? v.id : null, dirty()); return window.tcgLab.draw(); }
     if (!sameGame) {
       fill(view, panes(), h("div", { class: "b-left" }, h("button", { class: "b-close btn btn-sm btn-circle", "aria-label": "Close the card", onclick: () => view.classList.remove("sheet") }, "✕"), h("div", { id: "b-card", class: "b-card" })), h("div", { id: "b-mid", class: "b-mid" }), h("div", { id: "b-search", class: "b-search" }));
@@ -742,6 +745,13 @@
     drawMiddle();
     drawPreview();
     if (!sameGame) { drawSearch(); search().catch(fail); } else markCounts();
+    await window.tcgDeckTools.drawStrip($("dk-strip"), () => openTool());
+  }
+  /** Go to the Tools part; tool and row: which one, and the card to look up. */
+  function openTool(tool, row) {
+    if (tool) window.tcgDeckTools.aim(tool, row);
+    D.part = "tools";
+    return draw();
   }
   /** The game's card list: at once when it's here already, else after a one-off download. */
   function loadCatalogue(game) {

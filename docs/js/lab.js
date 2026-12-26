@@ -7,14 +7,14 @@
   const L = window.tcgLogic;
   const P = window.tcgPics;
   const U = window.tcgUI;
-  const { h, fill, option, field, fail, safe, openDlg, closeDlg, confirmBox, choice, table } = U;
+  const { h, fill, option, field, fail, safe, openDlg, closeDlg, choice, table } = U;
   const $ = (id) => document.getElementById(id);
   const pct = M.pct;
   const low = (s) => String(s || "").trim().toLowerCase();
   const keyOf = (c) => (c.name ? low(c.name) : L.cardId(c));
   const MAIN = { pokemon: ["pokemon", "trainer", "energy"], yugioh: ["main"], swu: ["main"] };
 
-  const LAB = { deckId: null, versionId: null, first: true, hand: null, sims: {}, seed: 1, maxTurn: 5, size: null, target: 0.9, info: {}, pics: true };
+  const LAB = { deckId: null, versionId: null, first: true, hand: null, maxTurn: 5, size: null, target: 0.9, info: {}, pics: true };
 
   // ---------- data ----------
   const blank = () => ({ groups: [], combos: [], basics: [], hand: null, draw: null });
@@ -58,12 +58,12 @@
         h("span", { class: "muted text-xs" }, `${N} cards in the ${d.game === "pokemon" ? "deck" : "main deck"}`),
         field("Opening hand", num(rules.hand, safe(async (n) => { cfg.hand = n > 0 ? n : null; await saveCfg(d.id, cfg); draw(); }), 1, 20)),
         field(`Draws a ${rules.turn.toLowerCase()}`, num(rules.draw, safe(async (n) => { cfg.draw = n > 0 ? n : null; await saveCfg(d.id, cfg); draw(); }), 0, 10)),
-        d.game === "swu" ? null : field("You go", choice([["first", "First"], ["second", "Second"]], LAB.first ? "first" : "second", (w) => { LAB.first = w === "first"; LAB.sims = {}; draw().catch(fail); })),
+        d.game === "swu" ? null : field("You go", choice([["first", "First"], ["second", "Second"]], LAB.first ? "first" : "second", (w) => { LAB.first = w === "first"; draw().catch(fail); })),
         field(`${rules.turn}s shown`, num(LAB.maxTurn, (n) => { LAB.maxTurn = Math.min(10, Math.max(1, n || 5)); draw().catch(fail); }, 1, 10)),
         h("span", { class: "muted text-xs" }, seenText(rules, d.game))) : null);
 
     if (!N) return fill(view, setup, h("div", { class: "panel" }, h("p", { class: "muted" }, "This version has no main deck yet. Add cards on the Cards part, and save.")), testingPanel(ctx));
-    const out = [handPanel(ctx), setup, groupsPanel(ctx), combosPanel(ctx), copiesPanel(ctx)];
+    const out = [handPanel(ctx), setup, groupsPanel(ctx), copiesPanel(ctx)];
     if (d.game === "pokemon") out.push(pokemonPanel(ctx));
     if (d.game === "yugioh") out.push(ygoPanel(ctx));
     if (d.game === "swu") out.push(swuPanel(ctx));
@@ -119,76 +119,12 @@
     const r = await openDlg(g ? `Group: ${g.name}` : "New group", h("div", { class: "row" }, field("Name", name), count), h("div", { class: "list-cols" }, boxes),
       h("div", { class: "row justify-end" }, g ? h("button", { class: "btn btn-sm btn-ghost", onclick: () => closeDlg("delete") }, "Delete group") : null, h("button", { class: "btn btn-sm btn-primary", onclick: () => closeDlg("save") }, "Save")));
     if (r === "delete") {
-      const used = cfg.combos.filter((c) => c.reqs.some((q) => q.group === g.id));
-      if (used.length && !(await confirmBox(`Delete ${g.name}?`, `It is used in ${used.length} combo${used.length > 1 ? "s" : ""}, which will lose it.`, "Delete"))) return;
+      cfg.lines = window.tcgDeckTools.linesOf(cfg); // combos made of groups keep their cards
       cfg.groups = cfg.groups.filter((x) => x !== g);
-      for (const c of cfg.combos) c.reqs = c.reqs.filter((q) => q.group !== g.id);
-      cfg.combos = cfg.combos.filter((c) => c.reqs.length);
     } else if (r === "save") {
       const nm = name.value.trim() || "Group";
       if (g) Object.assign(g, { name: nm, keys: [...picked] }); else cfg.groups.push({ id: newId(), name: nm, keys: [...picked] });
     } else return;
-    LAB.sims = {};
-    await saveCfg(d.id, cfg);
-    await draw();
-  }
-
-  // ---------- combos: several things at once, brick rate ----------
-  /** Exact when the combo's groups share no card, otherwise simulated. */
-  function comboOdds(ctx, combo, n) {
-    const groups = combo.reqs.map((q) => ctx.cfg.groups.find((g) => g.id === q.group)).filter(Boolean);
-    const sets = groups.map((g) => new Set(g.keys));
-    const disjoint = sets.every((s, i) => sets.every((t, j) => j <= i || ![...s].some((k) => t.has(k))));
-    if (disjoint) return { p: M.allOf(ctx.N, combo.reqs.map((q, i) => ({ K: groups[i] ? copies(ctx.cards, groups[i].keys) : 0, min: q.min || 1 })), n), exact: true };
-    return { p: sim(ctx, [combo], n).each[0], exact: false };
-  }
-  function lineOf(ctx, combo) {
-    return { reqs: combo.reqs.map((q) => ({ keys: (ctx.cfg.groups.find((g) => g.id === q.group) || { keys: [] }).keys, min: q.min || 1 })) };
-  }
-  function sim(ctx, combos, n) {
-    const k = `${combos.map((c) => c.id).join(",")}|${n}|${LAB.seed}`;
-    if (!LAB.sims[k]) LAB.sims[k] = M.simulate(ctx.cards.map((c) => ({ key: c.key, qty: c.qty })), combos.map((c) => lineOf(ctx, c)), n, 20000, LAB.seed);
-    return LAB.sims[k];
-  }
-  const comboText = (ctx, c) => c.reqs.map((q) => `${q.min || 1} ${(ctx.cfg.groups.find((g) => g.id === q.group) || { name: "?" }).name}`).join(" + ");
-  function combosPanel(ctx) {
-    const { cfg } = ctx;
-    const cols = columns(ctx).slice(0, 3);
-    const rows = cfg.combos.map((c) => {
-      const odds = cols.map((col) => comboOdds(ctx, c, col.n));
-      return [c.name, comboText(ctx, c), ...odds.map((o) => `${pct(o.p)}${o.exact ? "" : " ≈"}`)];
-    });
-    const any = cfg.combos.length ? cols.map((col) => sim(ctx, cfg.combos, col.n)) : [];
-    return h("div", { class: "panel" },
-      h("div", { class: "row" }, h("h3", {}, "Combos and brick rate"), h("span", { class: "muted text-xs" }, "A combo is what a hand needs to work, like 1 Starter + 1 Extender. One card never counts twice in a combo."),
-        h("span", { class: "spacer" }), cfg.combos.length ? h("button", { class: "btn btn-sm btn-ghost", onclick: () => { LAB.seed++; LAB.sims = {}; draw().catch(fail); } }, "Simulate again") : null,
-        h("button", { class: "btn btn-sm", disabled: !cfg.groups.length, title: cfg.groups.length ? "" : "Make a group first", onclick: safe(() => editCombo(ctx, null)) }, "New combo…")),
-      cfg.combos.length ? h("div", { class: "tbl-wrap" }, table(["Combo", "Needs", ...cols.map((c) => `${c.label} (${c.n})`)], rows, (i) => editCombo(ctx, cfg.combos[i]))) : h("p", { class: "muted text-xs" }, cfg.groups.length ? "No combos yet." : "Make a group or two first, then combos out of them."),
-      any.length ? h("div", { class: "stats" }, cols.map((c, i) => h("div", { class: "stat-box" }, h("span", { class: "muted text-xs" }, `${c.label}: any combo`), h("b", {}, pct(any[i].any)), h("span", { class: `text-xs ${any[i].any < 0.8 ? "bad" : "muted"}` }, `Bricks ${pct(1 - any[i].any)}`)))) : null,
-      any.length ? h("p", { class: "muted text-xs" }, `"Any combo" and the ≈ rows are from ${any[0].trials.toLocaleString()} simulated hands (±${(100 * any[0].margin).toFixed(1)}%); the rest are exact.`) : null);
-  }
-  async function editCombo(ctx, c) {
-    const { cfg, d } = ctx;
-    const name = h("input", { class: "input input-sm w-md", value: c ? c.name : "", placeholder: "e.g. Full combo, Turn 1 board" });
-    const reqs = (c ? c.reqs : [{ group: cfg.groups[0].id, min: 1 }]).map((q) => Object.assign({}, q));
-    const box = h("div", { class: "flex-col gap-2" });
-    const redraw = () => fill(box, reqs.map((q, i) => {
-      const gs = h("select", { class: "select select-sm w-md" }, cfg.groups.map((g) => option(g.id, g.name, g.id === q.group)));
-      gs.onchange = () => (q.group = gs.value);
-      const n = h("input", { class: "input input-sm w-sm", type: "number", min: 1, max: 10, value: q.min || 1 });
-      n.onchange = () => (q.min = Math.max(1, Number(n.value) || 1));
-      return h("div", { class: "row" }, h("span", { class: "text-xs muted" }, "At least"), n, h("span", { class: "text-xs muted" }, "from"), gs,
-        reqs.length > 1 ? h("button", { class: "btn btn-xs btn-ghost", onclick: () => { reqs.splice(i, 1); redraw(); } }, "Remove") : null);
-    }), reqs.length < 5 ? h("button", { class: "btn btn-xs", onclick: () => { reqs.push({ group: cfg.groups[0].id, min: 1 }); redraw(); } }, "And…") : null);
-    redraw();
-    const r = await openDlg(c ? `Combo: ${c.name}` : "New combo", field("Name", name), box,
-      h("div", { class: "row justify-end" }, c ? h("button", { class: "btn btn-sm btn-ghost", onclick: () => closeDlg("delete") }, "Delete combo") : null, h("button", { class: "btn btn-sm btn-primary", onclick: () => closeDlg("save") }, "Save")));
-    if (r === "delete") cfg.combos = cfg.combos.filter((x) => x !== c);
-    else if (r === "save") {
-      const nm = name.value.trim() || "Combo";
-      if (c) Object.assign(c, { name: nm, reqs }); else cfg.combos.push({ id: newId(), name: nm, reqs });
-    } else return;
-    LAB.sims = {};
     await saveCfg(d.id, cfg);
     await draw();
   }
@@ -203,6 +139,7 @@
   function handPanel(ctx) {
     const { cfg, cards, d, rules } = ctx;
     const byKey = new Map(cards.map((c) => [c.key, c]));
+    const lines = window.tcgDeckTools.linesOf(cfg); // the combos made in the Tools part
     const panel = h("div", { class: "panel" });
     const redraw = () => {
       const H = LAB.hand && LAB.hand.version === ctx.v.id ? LAB.hand : null;
@@ -218,7 +155,7 @@
         }
         return el;
       };
-      const met = H ? cfg.combos.filter((c) => M.meets(H.hand, lineOf(ctx, c))).map((c) => c.name) : [];
+      const met = H ? lines.filter((c) => c.pieces.every((p) => p.any.length) && M.meets(H.hand, { reqs: c.pieces.map((p) => ({ keys: [...p.any, ...(p.via || [])], min: p.min || 1 })) })).map((c) => c.name || c.pieces.map((p) => p.any.map((k) => (byKey.get(k) || { name: k }).name).join(" or ")).join(" + ")) : [];
       const basics = new Set(cfg.basics);
       const noBasic = H && d.game === "pokemon" && cfg.basics.length && !H.hand.some((k) => basics.has(k));
       const drawOne = () => { H.hand.push(...H.deck.splice(0, rules.draw)); redraw(); };
@@ -231,8 +168,8 @@
           H && d.game === "pokemon" ? h("button", { class: "btn btn-sm btn-ghost", onclick: () => { H.reveal = !H.reveal; redraw(); } }, H.reveal ? "Hide prizes" : "Show prizes") : null,
           h("label", { class: "row-tight text-xs" }, h("input", { type: "checkbox", class: "checkbox checkbox-xs", checked: LAB.pics, onchange: safe(async (e) => { LAB.pics = e.target.checked; redraw(); await platform.settings.set("handPics", LAB.pics); }) }), "Pictures")),
         H ? h("div", { class: "hand" }, H.hand.map(chip)) : h("p", { class: "muted text-xs" }, "Draw an opening hand, then draw turn by turn. Under it are your odds of drawing each card from there."),
-        H ? h("p", { class: "text-xs" }, h("span", { class: met.length ? "ok" : cfg.combos.length ? "bad" : "muted" }, cfg.combos.length ? (met.length ? `Makes: ${met.join(", ")}` : "No combo in this hand") : ""),
-          h("span", { class: "muted" }, `${cfg.combos.length ? " · " : ""}${H.hand.length} in hand · ${H.deck.length} left in the deck${H.mulligans ? ` · ${H.mulligans} mulligan${H.mulligans > 1 ? "s" : ""}` : ""}`),
+        H ? h("p", { class: "text-xs" }, h("span", { class: met.length ? "ok" : lines.length ? "bad" : "muted" }, lines.length ? (met.length ? `Makes: ${met.join(", ")}` : "No combo in this hand") : ""),
+          h("span", { class: "muted" }, `${lines.length ? " · " : ""}${H.hand.length} in hand · ${H.deck.length} left in the deck${H.mulligans ? ` · ${H.mulligans} mulligan${H.mulligans > 1 ? "s" : ""}` : ""}`),
           noBasic ? h("span", { class: "bad" }, " · No Basic Pokémon: mulligan") : null) : null,
         H && d.game === "pokemon" ? h("div", {}, h("span", { class: "muted text-xs" }, "Prizes"), h("div", { class: "hand" }, H.reveal ? H.prizes.map(chip) : H.prizes.map(() => h("span", { class: "hand-card muted" }, "?")))) : null,
         H ? nextOdds(ctx, H) : null);
@@ -343,7 +280,6 @@
       const unknown = main.filter((c) => !info.get(c.passcode)).map((c) => c.name || c.passcode);
       const addGroup = safe(async (name, list) => {
         ctx.cfg.groups.push({ id: newId(), name, keys: [...new Set(list.map(keyOf))] });
-        LAB.sims = {};
         await saveCfg(ctx.d.id, ctx.cfg);
         await draw();
       });
@@ -450,7 +386,7 @@
 
   /** Which deck and version to show next. */
   function show(deckId, versionId, unsaved) {
-    if (LAB.deckId !== deckId || LAB.versionId !== versionId) Object.assign(LAB, { hand: null, sims: {}, size: null });
+    if (LAB.deckId !== deckId || LAB.versionId !== versionId) Object.assign(LAB, { hand: null, size: null });
     Object.assign(LAB, { deckId, versionId, unsaved: !!unsaved });
   }
 
