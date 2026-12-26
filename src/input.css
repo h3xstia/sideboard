@@ -1,0 +1,12 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "../docs/index.html";
+@source "../docs/js/*.js";
+@source inline("alert-info alert-success alert-warning alert-error");
+@plugin "daisyui" { themes: false; }
+@font-face { font-family: "Space Grotesk"; font-weight: 600; font-display: swap; src: url("vendor/space-grotesk-latin-600-normal.woff2") format("woff2"); }
+@import "./kit.css";
+@import "./theme-dark.css";
+@import "./layout.css";

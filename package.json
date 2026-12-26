@@ -1,0 +1,25 @@
+{
+  "name": "sideboard",
+  "version": "1.0.0",
+  "description": "Match tracker and deck builder for Pokémon TCG, Yu-Gi-Oh and Star Wars Unlimited",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {
+    "build": "tailwindcss -i src/input.css -o docs/style.css --minify",
+    "test": "node --test tests/*.test.ts",
+    "serve": "python3 -m http.server 8123 -d docs"
+  },
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@fontsource/space-grotesk": "^6.0.0",
+    "@tailwindcss/cli": "^4.3.5",
+    "daisyui": "^5.8.3",
+    "playwright": "^1.66.1",
+    "sql.js": "^1.17.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "5.9"
+  },
+  "private": true
+}

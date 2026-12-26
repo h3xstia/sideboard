@@ -1,0 +1,34 @@
+/* Dark theme. Ink background, teal accent from the logo. */
+[data-theme="sideboard-dark"] {
+  color-scheme: dark;
+  --color-base-100: #14161A;
+  --color-base-200: #1B1E23;
+  --color-base-300: #252930;
+  --color-base-content: #F5F6F8;
+  --color-primary: #2BA39B;
+  --color-primary-content: #0E1412;
+  --color-secondary: #8B93A1;
+  --color-secondary-content: #14161A;
+  --color-accent: #6FD3CA;
+  --color-accent-content: #14161A;
+  --color-neutral: #2A2E35;
+  --color-neutral-content: #F5F6F8;
+  --color-info: #5AA9E6;
+  --color-info-content: #14161A;
+  --color-success: #4CC38A;
+  --color-success-content: #14161A;
+  --color-warning: #E5B454;
+  --color-warning-content: #14161A;
+  --color-error: #E5675F;
+  --color-error-content: #14161A;
+  --radius-selector: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-box: 1rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 1;
+  --noise: 0;
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+}

@@ -1,0 +1,18 @@
+// The app's own files: from the web when there is a connection, else the kept copy. Card sites and Supabase are left alone.
+const NAME = "tcg-tracker-2";
+const FILES = ["./", "style.css", "config.js", "manifest.webmanifest", "data/cards-pokemon.json", "data/cards-swu.json", "icons/icon-192.png", "vendor/sql-wasm.js", "vendor/sql-wasm.wasm", "vendor/space-grotesk-latin-600-normal.woff2",
+  ...["schema", "csv", "charts", "logic", "tools", "platform", "app", "proxies", "lab", "catalog", "builder", "sync", "offline"].map((f) => `js/${f}.js`)];
+self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(caches.open(NAME).then((c) => c.addAll(FILES))); });
+self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith("tcg-tracker-") && k !== NAME).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener("fetch", (e) => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== "GET" || u.origin !== location.origin) return;
+  e.respondWith((async () => {
+    const c = await caches.open(NAME);
+    const slow = new Promise((r) => setTimeout(r, 4000)); // a bad connection counts as none
+    const web = fetch(e.request, { cache: "no-cache" }).then((r) => { if (r.ok) c.put(e.request, r.clone()); return r; });
+    web.catch(() => {});
+    const kept = () => c.match(e.request, { ignoreSearch: true });
+    try { return (await Promise.race([web, slow])) || (await kept()) || (await web); } catch { return (await kept()) || Response.error(); }
+  })());
+});
