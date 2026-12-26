@@ -110,7 +110,7 @@
     const mark = (t, row, gone, when) => `BEGIN INSERT INTO sync_meta (tbl, id, changed, dirty, deleted) VALUES ('${t}', ${row}, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER), 1, ${gone})
       ON CONFLICT (tbl, id) DO UPDATE SET changed = MAX(excluded.changed, sync_meta.changed + 1), dirty = 1, deleted = ${gone}; END;`;
     // These settings belong to you, so they go to your other devices; the rest belongs to this device.
-    const mineToo = (row) => ["lab", "event", "goal", "note", "group"].map((p) => `${row}.key LIKE '${p}:%'`).join(" OR ");
+    const mineToo = (row) => ["lab", "event", "goal", "note", "group", "show"].map((p) => `${row}.key LIKE '${p}:%'`).join(" OR ");
     for (const op of ["INSERT", "UPDATE", "DELETE"]) db.exec(`DROP TRIGGER IF EXISTS sync_settings_${op}`); // an older copy of the app knew fewer of them
     for (const t of [...TABLES, "settings"]) {
       const key = t === "settings" ? "key" : "id";

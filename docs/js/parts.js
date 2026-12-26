@@ -46,14 +46,15 @@
     }
     return el;
   }
-  /** The card a deck shows on its sleeve: its leader, else the one whose name is most like the deck's, else the first. */
-  function coverOf(deck, list) {
+  /** A deck's cards, the best to show first: its leader, then those whose names are most like the deck's, then as listed. */
+  function ranked(deck, list) {
     const words = (s) => String(s || "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2);
     const mine = new Set(words(`${deck.name} ${deck.archetype || ""}`));
     const upright = list.filter((e) => e.section !== "base" && e.section !== "energy" && pictureOf(deck.game, e));
     const score = (e) => (e.section === "leader" ? 100 : 0) + 4 * words(e.name).filter((w) => mine.has(w)).length + (deck.game === "pokemon" && e.section === "pokemon" ? 1 : 0) + (deck.game === "pokemon" && /\b(ex|V|VSTAR|VMAX|GX)$/.test(e.name || "") ? 1 : 0);
-    return upright.reduce((best, e) => (!best || score(e) > score(best) ? e : best), null);
+    return upright.sort((a, b) => score(b) - score(a));
   }
+  const coverOf = (deck, list) => ranked(deck, list)[0] || null;
   /** One tilted card on a sleeve in the game's shade. */
   const sleeve = (deck, list, opts) => h("span", { class: `slv k-${deck.game}` }, card(deck.game, coverOf(deck, list || []), { name: deck.name, ...opts }));
 
@@ -94,5 +95,5 @@
   const link = (text, fn) => h("button", { class: "lk", onclick: () => Promise.resolve().then(fn).catch(fail) }, text);
   const head = (title, ...right) => h("div", { class: "hd" }, h("h2", {}, title), ...right);
 
-  window.tcgParts = Object.freeze({ seg, card, coverOf, sleeve, track, matchupRows, pips, when, score, button, link, head, pctOf, recOf });
+  window.tcgParts = Object.freeze({ seg, card, ranked, sleeve, track, matchupRows, pips, when, score, button, link, head, pctOf, recOf });
 })();

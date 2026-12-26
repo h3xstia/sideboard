@@ -256,6 +256,7 @@
     await x(`DELETE FROM ${T("side_plans")} WHERE version_id IN (SELECT id FROM ${T("versions")} WHERE deck_id = $1)`, [d.id]);
     await x(`DELETE FROM ${T("versions")} WHERE deck_id = $1`, [d.id]);
     await x(`DELETE FROM ${T("decks")} WHERE id = $1`, [d.id]);
+    await window.tcgShow.drop(d.id);
     D.id = null;
     changed();
     platform.notify(`${d.name} is deleted.`, "info");
@@ -266,7 +267,9 @@
     if (!name) return;
     const list = B.list;
     const id = await U.addDeck({ name, game: d.game, format: d.format, archetype: d.archetype });
-    await U.openDeck(id, await U.addVersion(id, list, ""));
+    const v = await U.addVersion(id, list, "");
+    await window.tcgShow.copy(d.id, id);
+    await U.openDeck(id, v);
   }
   /** The toolbar: the version, and what can be done with the list. */
   function drawButtons() {
@@ -294,6 +297,7 @@
         v ? more("Rename this version…", () => renameVersion(v)) : null,
         h("div", { class: "menu-head" }, "This deck"),
         more("Rename deck…", async () => { const n = await ask("Rename deck", "Name", d.name); if (n) await set("", n, "name")(); }),
+        v ? more("Choose cards to show…", async () => { if (await window.tcgShow.pick(d)) platform.notify("Saved. They fan out when you click the deck on Home or Decks.", "info"); }) : null,
         none ? null : more("Save as another deck…", () => copyDeck(d)),
         d.active ? more("Retire this deck", set("Retired. Find it on the Decks page under Show retired decks.", 0, "active")) : more("Make active again", set("", 1, "active")),
         more("Delete deck…", () => removeDeck(d), "danger"))));
