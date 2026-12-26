@@ -127,6 +127,7 @@ dialog .modal-box { max-width: 52rem; }
   .seg { gap: 1.25rem; }
   h2 { font-size: 1.4375rem; }
   .find { font-size: 2.3125rem; }
+  .more-menu { max-height: 48dvh; }
   .panel { padding: 1rem; }
   .field { flex: 1 1 9rem; }
   .field > .input, .field > .select, .field > .textarea, .row > .input, .row > .select { width: 100%; }

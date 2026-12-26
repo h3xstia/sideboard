@@ -293,12 +293,12 @@
     const chose = h("select", { class: "select select-sm w-sm" }, option("", "—"), option("first", "First", m.chose === "first"), option("second", "Second", m.chose === "second"));
     const notes = h("input", { class: "input input-sm w-full", value: m.notes });
     const tags = h("input", { class: "input input-sm w-md", value: m.tags, placeholder: "comma, separated" });
-    const rows = games.map((g) => ({ g, went: h("select", { class: "select select-xs" }, option("first", "1st", g.went === "first"), option("second", "2nd", g.went === "second"), option("", "?", !g.went)),
-      result: h("select", { class: "select select-xs" }, option("win", "Win", g.result === "win"), option("loss", "Loss", g.result === "loss"), option("draw", "Draw", g.result === "draw")),
-      notes: h("input", { class: "input input-xs w-lg", value: g.notes }), tags: h("input", { class: "input input-xs w-sm", value: g.tags }), del: h("input", { type: "checkbox", class: "checkbox checkbox-xs" }) }));
-    const r = await openDlg(`Match on ${m.day}`,
+    const rows = games.map((g) => ({ g, went: h("select", { class: "select select-sm", "aria-label": `Game ${g.n}: you went` }, option("first", "1st", g.went === "first"), option("second", "2nd", g.went === "second"), option("", "?", !g.went)),
+      result: h("select", { class: "select select-sm", "aria-label": `Game ${g.n}: result` }, option("win", "Win", g.result === "win"), option("loss", "Loss", g.result === "loss"), option("draw", "Draw", g.result === "draw")),
+      notes: h("input", { class: "input input-sm er-notes", value: g.notes, placeholder: "Notes", "aria-label": `Game ${g.n}: notes` }), tags: h("input", { class: "input input-sm er-tags", value: g.tags, placeholder: "Tags", "aria-label": `Game ${g.n}: tags` }), del: h("input", { type: "checkbox", class: "checkbox checkbox-xs" }) }));
+    const r = await openDlg(`Match, ${window.tcgParts.when(m.day)}`,
       h("div", { class: "row" }, field("Date", day), field("Opponent's deck", opp), field("Opponent", oppName), field("Version", version), field("Best of", bo), field("Die roll", roll), field("Chose", chose), field("Event", event)),
-      h("div", { class: "flex-col gap-2" }, rows.map((x2) => h("div", { class: "row" }, h("b", {}, `G${x2.g.n}`), x2.went, x2.result, x2.notes, x2.tags, h("label", { class: "row-tight text-xs" }, x2.del, "delete")))),
+      h("div", { class: "flex-col gap-2" }, rows.map((x2) => h("div", { class: "er" }, h("b", {}, `Game ${x2.g.n}`), x2.went, x2.result, x2.notes, x2.tags, h("label", { class: "row-tight text-xs" }, x2.del, "delete")))),
       h("div", { class: "row" }, field("Match notes", notes), field("Tags", tags)),
       m.flag ? h("p", { class: "short text-xs" }, m.flag) : null,
       h("div", { class: "row" }, h("button", { class: "btn btn-sm btn-ghost", onclick: () => closeDlg("delete") }, "Delete match"), h("span", { class: "spacer" }),
