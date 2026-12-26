@@ -64,13 +64,13 @@
 
   // ---------- brick meter ----------
   /** The line that sits over the deck while you edit: the meter, and the maybe pile behind a button. */
-  function strip(el, ctx, open) {
+  function strip(el, ctx, open, winning) {
     const drawer = h("div", { class: "dtl dt-drawer hidden" });
     let shown = false;
     return mount(el, () => {
       const n = (ctx.cfg.maybe || []).length;
       const toggle = h("button", { type: "button", class: "dt-strip dt-strip-maybe", "aria-expanded": String(shown), onclick: () => { shown = !shown; drawer.classList.toggle("hidden", !shown); toggle.setAttribute("aria-expanded", String(shown)); if (shown) maybe(drawer, ctx); } }, h("span", {}, "Maybe pile"), h("b", {}, n));
-      if (!pileOf(ctx).length) return fill(el, h("div", { class: "dt-strips" }, toggle), drawer);
+      if (!pileOf(ctx).length) return fill(el, h("div", { class: "dt-strips" }, winning ? h("button", { type: "button", class: "dt-strip dt-strip-meter", onclick: safe(winning) }, "See what's winning, or start from a top list") : null, toggle), drawer);
       const r = meterOf(ctx);
       const text = r.tagged ? [h("b", {}, pct(r.p, 1)), h("span", {}, "playable hands"), h("i", { class: "dt-gauge", "aria-hidden": "true" }, h("i", { style: `width:${100 * r.p}%` })), h("span", { class: "dt-mute" }, moved(ctx, r))]
         : [h("span", {}, "Tag your starters and bricks to see how often this deck opens a playable hand.")];
@@ -352,7 +352,7 @@
   // ---------- the open deck's page ----------
   const U = window.tcgUI;
   const T = U.T;
-  const PARTS = [["odds", "Bricks"], ["balance", "Balance"], ["synergy", "Synergy"], ["side", "Side deck"], ["compare", "Compare"]];
+  const PARTS = [["odds", "Bricks"], ["balance", "Balance"], ["synergy", "Synergy"], ["side", "Side deck"], ["compare", "Compare"], ["winning", "What's winning"]];
   const page = { tab: "odds", ctx: null, key: "", drawn: "", stripped: "", ask: null };
   const settings = () => window.platform.settings;
   function context(deck, version) {
@@ -426,7 +426,7 @@
     const box = () => h("section", { class: "dtl" });
     const boxes = page.tab === "odds" ? [box(), box()] : [box()];
     fill(el, seg, boxes);
-    if (page.tab === "odds") { meter(boxes[0], ctx); combos(boxes[1], ctx); } else if (page.tab === "synergy") synergy(boxes[0], ctx, page.ask); else ({ balance, side, compare })[page.tab](boxes[0], ctx);
+    if (page.tab === "odds") { meter(boxes[0], ctx); combos(boxes[1], ctx); } else if (page.tab === "synergy") synergy(boxes[0], ctx, page.ask); else ({ balance, side, compare, winning: (box, c) => mount(box, window.tcgMeta.panel(box, c)) })[page.tab](boxes[0], ctx);
     page.ask = null;
   }
   /** The line over the deck on its Cards part. go(): open the Tools part. */
@@ -434,7 +434,7 @@
     const ctx = await current();
     if (page.stripped === page.key && el.childElementCount) return changed();
     page.stripped = page.key;
-    strip(el, ctx, () => { page.tab = "odds"; return go(); });
+    strip(el, ctx, () => { page.tab = "odds"; return go(); }, () => { page.tab = "winning"; return go(); });
   }
   /** Before opening the Tools part: which tool, and for Synergy which card (a list row). */
   function aim(tab, row) { page.tab = tab; page.ask = row || null; page.drawn = ""; }

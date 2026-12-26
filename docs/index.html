@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#e2e2e2">
   <meta name="robots" content="noindex">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https:; connect-src 'self' https://*.supabase.co https://db.ygoprodeck.com; object-src 'none'; base-uri 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https:; connect-src 'self' https://*.supabase.co https://db.ygoprodeck.com https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -28,6 +28,7 @@
     <nav class="rail-nav" aria-label="Main">
       <button class="nv" data-tab="home">Home</button>
       <button class="nv" data-tab="decks">Decks</button>
+      <button class="nv" data-tab="meta">Meta</button>
       <button class="nv" data-tab="matches">Matches</button>
       <button class="nv" data-tab="stats">Stats</button>
     </nav>
@@ -78,6 +79,9 @@
     <section id="view-event" class="view hidden"></section>
     <section id="view-groups" class="view hidden"></section>
 
+    <!-- meta.js -->
+    <section id="view-meta" class="view hidden"></section>
+
     <!-- stats.js -->
     <section id="view-stats" class="view hidden"></section>
 
@@ -101,6 +105,7 @@
   <nav class="bar" aria-label="Main">
     <button class="nv" data-tab="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10h-6v-7H9v7H3z"/></svg>Home</button>
     <button class="nv" data-tab="decks"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h12v15H8zM4 7v14h12"/></svg>Decks</button>
+    <button class="nv" data-tab="meta"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-9M15 6h6v6"/></svg>Meta</button>
     <button class="plus" aria-label="Log a match" data-log><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button>
     <button class="nv" data-tab="matches"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Matches</button>
     <button class="nv" data-tab="stats"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V11M12 21V4M19 21v-7"/></svg>Stats</button>
@@ -131,6 +136,8 @@
   <script src="js/catalog.js"></script>
   <script src="js/deck-math.js"></script>
   <script src="js/synergy.js"></script>
+  <script src="js/meta-math.js"></script>
+  <script src="js/meta.js"></script>
   <script src="js/deck-tools.js"></script>
   <script src="js/builder.js"></script>
   <script src="js/sync.js"></script>

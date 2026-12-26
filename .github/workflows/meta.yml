@@ -1,0 +1,34 @@
+# Every day: collects new tournament results (scripts/meta.mjs) for the Meta page. They go to the `meta-data` branch,
+# which always holds one commit, so the results never pile up in the history. The site reads them from there.
+# Yu-Gi-Oh needs a free TopDeck.gg key, saved as the repository secret TOPDECK_KEY. Without it that game is left out.
+name: Tournament results
+on:
+  schedule: [{ cron: "40 18 * * *" }]
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: meta-data }
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: git fetch -q --depth 1 origin meta-data && git worktree add -q --detach /tmp/results FETCH_HEAD || git worktree add -q --detach /tmp/results
+      - id: collect
+        continue-on-error: true # one site being down doesn't hold back the others
+        env: { TOPDECK_KEY: "${{ secrets.TOPDECK_KEY }}" }
+        run: mkdir -p /tmp/new && cp /tmp/results/*-*.json /tmp/new/ 2>/dev/null; node scripts/meta.mjs /tmp/new
+      - working-directory: /tmp/results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan fresh
+          git rm -rfq --cached . && git clean -fdxq
+          cp /tmp/new/*.json .
+          git add -A
+          git commit -qm "Tournament results"
+          git push -qf origin fresh:meta-data
+      - if: steps.collect.outcome == 'failure'
+        run: exit 1
