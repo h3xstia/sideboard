@@ -1,4 +1,4 @@
-// The three cards a deck shows (window.tcgShow): fanned out on a click, and picked for each deck.
+// The three cards a deck shows (window.tcgShow): spread out on a click, and picked for each deck.
 // Picks are a setting, "show:<deck id>": [left, middle, right], each a list row without its count, or null for an automatic one.
 (() => {
   "use strict";
@@ -6,7 +6,7 @@
   const { h, fill, q, T, safe, openDlg, closeDlg, listOf } = window.tcgUI;
   const { card, ranked } = window.tcgParts;
   const key = (d) => `show:${d.id}`;
-  const FRONT = 1; // the middle card, also the only one while the fan is closed
+  const FRONT = 1; // the middle card, on top of the other two
   const PLACE = ["Left", "Front", "Right"];
   const same = (a, b) => !!a && !!b && L.cardId(a) === L.cardId(b);
 
@@ -23,24 +23,28 @@
     return out;
   }
 
-  let opened = null; // the deck whose cards are fanned out; it stays so when the page is drawn again
-  const setOpen = (box, on) => { box.classList.toggle("fanned", on); box.querySelector(".fan").setAttribute("aria-expanded", String(on)); };
-  /** A deck's front card. A click fans out its three cards, and marks the [data-fan] box around it "fanned". */
+  let opened = null; // the deck whose cards are spread out; it stays so when the page is drawn again
+  function spread(box, deck) {
+    for (const b of document.querySelectorAll(".fanned")) if (b !== box) { b.classList.remove("fanned"); b.querySelector(".fan").setAttribute("aria-label", b.querySelector(".fan").dataset.shut); }
+    opened = box ? deck.id : null;
+    if (box) { box.classList.add("fanned"); box.querySelector(".fan").setAttribute("aria-label", `Open ${deck.name}`); }
+  }
+  // A click anywhere else brings them back together.
+  document.addEventListener("click", (e) => { if (opened !== null && !e.target.closest("[data-fan], dialog")) spread(null); });
+  /** A deck's three cards. The first click spreads them out, marking the [data-fan] box around them "fanned"; the next opens the deck. */
   function fan(deck, list, picks, opts) {
     const [left, front, right] = cardsOf(deck, list, picks);
-    const el = h("button", { type: "button", class: "fan", "aria-expanded": "false", "aria-label": `Show cards from ${deck.name}` }, card(deck.game, front, { name: front ? "" : deck.name, ...opts }));
-    if (!left && !right) { el.removeAttribute("aria-expanded"); el.setAttribute("aria-label", `Open ${deck.name}`); el.onclick = safe(() => window.tcgUI.openDeck(deck.id)); return el; }
-    // The other two are fetched when they are first asked for.
-    const sides = () => { if (el.children.length === 1) for (const [e, cls] of [[right, "fan-r"], [left, "fan-l"]]) if (e) { const c = card(deck.game, e, opts); c.classList.add(cls); el.prepend(c); } };
-    el.onclick = () => {
+    const more = !!(left || right);
+    const says = more ? `Spread out the cards from ${deck.name}` : `Open ${deck.name}`;
+    const el = h("button", { type: "button", class: "fan", "aria-label": says, "data-shut": says }, card(deck.game, front, { name: front ? "" : deck.name, ...opts }));
+    for (const [e, cls] of [[right, "fan-r"], [left, "fan-l"]]) if (e) { const c = card(deck.game, e, opts); c.classList.add(cls); el.prepend(c); }
+    el.onclick = safe(async () => {
       const box = el.closest("[data-fan]");
-      const on = !box.classList.contains("fanned");
-      for (const b of document.querySelectorAll(".fanned")) setOpen(b, false);
-      opened = on ? deck.id : null;
-      if (on) { sides(); void el.offsetWidth; } // laid out closed first, so that they slide out
-      setOpen(box, on);
-    };
-    if (opened === deck.id) { sides(); queueMicrotask(() => { const box = el.closest("[data-fan]"); if (box) setOpen(box, true); }); }
+      if (more && !box.classList.contains("fanned")) return spread(box, deck);
+      spread(null);
+      await window.tcgUI.openDeck(deck.id);
+    });
+    if (more && opened === deck.id) queueMicrotask(() => { const box = el.closest("[data-fan]"); if (box) spread(box, deck); });
     return el;
   }
 
