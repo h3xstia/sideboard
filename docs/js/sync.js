@@ -58,6 +58,7 @@
       if (rows.length < PAGE) return;
     }
   }
+  const after = []; // what else to send once the rows are up to date (group totals, note photos)
   let running = null;
   let next = null; // asked for while one was running: it may have missed the newest change, so one more follows
   function sync() {
@@ -70,6 +71,7 @@
         const got = await pull();
         await push();
         if (got) refresh();
+        for (const fn of after) await fn().catch((e) => { if (!e.offline && !e.off) console.warn(e); }); // extras must not make syncing look broken
         say(`Synced at ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.`);
       } catch (e) {
         const n = await syncing.waiting();
@@ -161,6 +163,8 @@
   }
   async function draw() { drawSync(); drawBackup(); }
 
-  window.tcgSync = Object.freeze({ draw, sync });
+  /** A request as the signed-in account, for files that keep more than rows there. */
+  const callAs = async (path, opts) => { if (!session) throw new SignedOut("Sign in first"); await fresh(); return call(path, opts); };
+  window.tcgSync = Object.freeze({ draw, sync, after, call: callAs, user: () => (session ? session.user : null) });
   (async () => { session = await syncing.session(); if (session) { drawSync(); await sync(); } })().catch(fail);
 })();

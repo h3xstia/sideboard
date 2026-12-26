@@ -1,0 +1,102 @@
+/* Events, the table, notes, goals, side plan sheets, deck sharing and groups. */
+@layer components {
+  .x-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  .x-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
+  .x-grow { flex: 1 1 12rem; }
+  .x-num { font-variant-numeric: tabular-nums; }
+  .x-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  /* ---- event ---- */
+  .x-record { display: flex; align-items: center; gap: 0.5rem 1.5rem; flex-wrap: wrap; }
+  .x-record > div { flex: 1 1 16rem; }
+  .x-big { font-family: var(--font-display); font-size: 3.5rem; line-height: 1; font-variant-numeric: tabular-nums; }
+  .x-rounds { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.5rem; }
+  .x-rounds:empty { display: none; }
+  .x-round { display: flex; flex-direction: column; align-items: flex-start; gap: 0.125rem; min-height: 3.5rem; padding: 0.625rem 0.75rem; border-radius: var(--radius-field); background: var(--color-base-200); text-align: left; cursor: pointer; }
+  .x-round span { overflow: hidden; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8125rem; }
+  .x-round.x-win { background: var(--color-base-content); color: var(--color-base-100); }
+  .x-round.x-loss { background: var(--color-base-300); }
+
+  /* ---- notes ---- */
+  .x-notes, .x-list, .x-share, .x-diff { list-style: none; margin: 0; padding: 0; }
+  .x-notes li + li, .x-list li + li, .x-share li + li { border-top: 1px solid var(--color-base-300); }
+  .x-note { display: flex; gap: 0.75rem; align-items: flex-start; width: 100%; padding: 0.75rem 0; text-align: left; cursor: pointer; }
+  .x-note > span { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; }
+  .x-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .x-thumb { flex: none; width: 4.5rem; height: 4.5rem; object-fit: cover; border-radius: var(--radius-field); }
+  .x-photo { max-height: 45vh; max-width: 100%; margin-inline: auto; border-radius: var(--radius-field); }
+  .x-photo.hidden { display: none; }
+
+  /* ---- lists, alerts, goals ---- */
+  .x-list li { display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; padding-block: 0.25rem; }
+  .x-alert { padding: 0.75rem 1rem; border-radius: var(--radius-field); background: var(--color-base-content); color: var(--color-base-100); }
+  .x-goal { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.375rem 1rem; align-items: baseline; width: 100%; padding-block: 0.5rem; text-align: left; cursor: pointer; }
+  .x-goal .x-bar { grid-column: 1 / -1; order: 3; }
+  .x-bar { appearance: none; width: 100%; height: 0.5rem; border: 0; border-radius: 1rem; overflow: hidden; background: var(--color-base-300); }
+  .x-bar::-webkit-progress-bar { background: var(--color-base-300); }
+  .x-bar::-webkit-progress-value { background: var(--color-base-content); }
+  .x-bar::-moz-progress-bar { background: var(--color-base-content); }
+  .x-diff { columns: 14rem; }
+
+  /* ---- side plans ---- */
+  .x-plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.75rem; }
+  .x-plan { padding: 1rem; border-radius: var(--radius-field); background: var(--color-base-200); break-inside: avoid; }
+  .x-plan.hidden { display: none; }
+  .x-plan h4 { margin-bottom: 0.5rem; }
+  .x-plan ul { list-style: none; margin: 0; padding: 0; }
+  .x-plan p { margin-top: 0.5rem; }
+  .x-head { font-weight: 600; }
+  .x-off { font-style: italic; }
+
+  /* ---- sharing ---- */
+  .x-qr-box { display: flex; justify-content: center; }
+  .x-qr { width: min(100%, 20rem); border-radius: var(--radius-field); }
+  .x-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; max-height: 50vh; overflow: auto; }
+  .x-lists ul { list-style: none; margin: 0; padding: 0; }
+  .x-share li { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; align-items: center; padding-block: 0.5rem; }
+  .x-share label { display: flex; align-items: center; gap: 0.625rem; min-height: 2.75rem; cursor: pointer; }
+  .x-code { font-variant-numeric: tabular-nums; letter-spacing: 0.06em; }
+
+  /* ---- the table: fills the screen, both players in reach of a thumb ---- */
+  .x-table { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; background: var(--color-base-200); color: var(--color-base-content);
+    padding: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) max(0.75rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left)); }
+  .x-table[open] { display: flex; flex-direction: column; gap: 0.75rem; }
+  .x-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.5rem; }
+  .x-top > :first-child { justify-self: start; }
+  .x-more { position: relative; justify-self: end; }
+  .x-more summary { list-style: none; }
+  .x-more summary::-webkit-details-marker { display: none; }
+  .x-menu { position: absolute; right: 0; top: calc(100% + 0.25rem); z-index: 2; display: flex; flex-direction: column; min-width: 13rem; padding: 0.375rem; border-radius: var(--radius-box); background: var(--color-base-100); box-shadow: 0 8px 30px rgb(0 0 0 / 0.25); }
+  .x-menu button { min-height: 2.75rem; padding-inline: 0.75rem; border-radius: var(--radius-field); text-align: left; cursor: pointer; }
+  .x-menu button:hover { background: var(--color-base-200); }
+  .x-clock { display: flex; flex-direction: column; align-items: center; padding: 0.25rem 1rem; border-radius: var(--radius-field); cursor: pointer; }
+  .x-clock b { font-family: var(--font-display); font-size: 2.5rem; line-height: 1; font-variant-numeric: tabular-nums; }
+  .x-clock span { font-size: 0.75rem; opacity: 0.75; }
+  .x-clock.x-paused b { opacity: 0.55; }
+  .x-clock.x-soon { background: var(--color-base-300); }
+  .x-clock.x-over { background: var(--color-base-content); color: var(--color-base-100); }
+  .x-board { flex: 1; min-height: 0; display: grid; grid-template-rows: 1fr 1fr auto; gap: 0.75rem; }
+  .x-side { min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.375rem; padding: 0.5rem; border-radius: var(--radius-box); background: var(--color-base-100); }
+  .x-side.x-opp { background: var(--color-base-300); }
+  .x-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .x-count { font-family: var(--font-display); font-size: clamp(2.75rem, 11dvh, 6rem); line-height: 1; font-variant-numeric: tabular-nums; }
+  .x-what { font-size: 0.8125rem; }
+  .x-hp { margin-left: 0.25rem; padding: 0.25rem; text-decoration: underline; cursor: pointer; }
+  .x-steps, .x-any { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.375rem; }
+  .x-step { min-width: 3.25rem; min-height: 2.75rem; padding-inline: 0.5rem; border-radius: var(--radius-field); background: var(--color-base-200); font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation; }
+  .x-type { width: 7.5rem; text-align: center; }
+  .x-foot { display: flex; flex-direction: column; gap: 0.5rem; }
+  .x-ends { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+  @media (min-width: 48rem) { .x-board { grid-template: 1fr auto / 1fr 1fr; } .x-foot { grid-column: 1 / -1; } }
+  @media (max-height: 30rem) { .x-board { grid-template: 1fr auto / 1fr 1fr; } .x-foot { grid-column: 1 / -1; } .x-count { font-size: 2.5rem; } }
+}
+/* While the side plan sheet prints, the page is only the sheet. */
+.x-paper { display: none; }
+@media print {
+  .x-printing body > :not(.x-paper) { display: none !important; }
+  .x-printing, .x-printing body { background: #fff !important; }
+  .x-printing .x-paper { display: block; color: #000; font-size: 10pt; }
+  .x-paper h1 { font-size: 16pt; margin-bottom: 4mm; }
+  .x-paper .x-plans { display: block; columns: 2; column-gap: 6mm; }
+  .x-paper .x-plan { background: none; border: 1px solid #000; padding: 3mm; margin-bottom: 4mm; }
+}
