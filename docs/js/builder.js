@@ -173,7 +173,7 @@
     const mid = $("b-mid");
     if (!d || !mid) return;
     const problems = B.list.length ? L.legality(L.merge(B.list), d.game, d.format) : [];
-    const kept = mid.querySelector(".b-main");
+    const kept = mid.querySelector(".b-zones");
     const top = kept ? kept.scrollTop : 0;
     const act = document.activeElement;
     const had = act && meta.has(act) && meta.get(act).section ? [...mid.querySelectorAll(".bt")].indexOf(act) : -1;
@@ -208,7 +208,7 @@
         problems.length ? `Not legal: ${problems[0]}${problems.length > 1 ? ` (+${problems.length - 1})` : ""}` : `Legal in ${d.format || "this format"} (size and copies)`) : null, h("span", { class: "spacer" }), dirty() ? h("span", { class: "muted text-sm" }, "Not saved yet") : null),
       h("div", { class: `b-deck${B.stacked ? " stacked" : ""}` }, strip, h("div", { class: "b-zones" }, rows)));
     for (const el of mid.querySelectorAll(".bt")) { shape(el); showPicture(el, d.game, meta.get(el).e, "SM"); }
-    mid.querySelector(".b-main").scrollTop = top;
+    mid.querySelector(".b-zones").scrollTop = top;
     if (had >= 0) { const all = mid.querySelectorAll(".bt"); if (all.length) all[Math.min(had, all.length - 1)].focus({ preventScroll: true }); }
   }
   function deckCheck(problems) {
@@ -560,7 +560,7 @@
   /** Near the top or bottom of the deck, scroll it. */
   function scrollNear() {
     if (!drag || !drag.ghost) return;
-    const box = view.querySelector(".b-main");
+    const box = view.querySelector(".b-zones");
     const r = box.getBoundingClientRect();
     if (drag.x > r.left && drag.x < r.right && drag.y > r.top - 10 && drag.y < r.bottom + 10) {
       const by = drag.y < r.top + 40 ? -10 : drag.y > r.bottom - 40 ? 10 : 0;
