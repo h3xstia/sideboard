@@ -72,7 +72,7 @@
     if (r) r(value);
   }
   $("dlg-close").onclick = () => closeDlg(null);
-  dlg.addEventListener("close", () => { if (dlgResolve) closeDlg(null); });
+  dlg.addEventListener("close", () => { if (dlgResolve && !dlg.open) closeDlg(null); }); // arrives late: another dialog may be open by then
   // Click outside to close. The press must start and end outside.
   // Unsaved work keeps the dialog open; search boxes and self-saving fields sit in [data-free].
   dlg.addEventListener("input", (e) => { if (!e.target.closest("[data-free]")) dlgDirty = true; });
