@@ -345,6 +345,17 @@
     await save();
     onChange();
   }
+  /** Remove everything Sideboard keeps in this browser. The page has to be loaded again afterwards. */
+  async function erase() {
+    await ready;
+    if (!mine) throw new Error("Sideboard is in use in another tab.");
+    clearTimeout(saveTimer);
+    unsaved = false;
+    mine = false; // nothing may be saved again before the page reloads
+    await saving;
+    for (const s of ["main", "local", "files", "web"]) await store(s, "readwrite", (o) => o.clear());
+    try { localStorage.clear(); } catch { /* private window: nothing kept */ }
+  }
   // ---------- for sync.js ----------
   const syncing = {
     async state(key, value) {
@@ -426,5 +437,5 @@
   };
   /** Called after every change made here. */
   let onChange = () => {};
-  window.tcgData = Object.freeze({ syncing, watch: (fn) => (onChange = fn), snapshot, readFile, restore, choose, flush: save, coarse });
+  window.tcgData = Object.freeze({ syncing, watch: (fn) => (onChange = fn), snapshot, readFile, restore, erase, choose, flush: save, coarse });
 })();

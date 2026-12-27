@@ -92,7 +92,7 @@
   }
   const score = (m) => h("span", { class: `sc num${m.result === "win" ? " w" : ""}`, title: L.resultWord(m.result) || "Not finished" }, String(m.score || "0-0").replaceAll("-", "–"));
   const button = (text, fn, cls) => h("button", { class: `btn ${cls || ""}`, onclick: () => Promise.resolve().then(fn).catch(fail) }, text);
-  const link = (text, fn) => h("button", { class: "lk", onclick: () => Promise.resolve().then(fn).catch(fail) }, text);
+  const link = (text, fn) => h("button", { type: "button", class: "lk", onclick: () => Promise.resolve().then(fn).catch(fail) }, text);
   const head = (title, ...right) => h("div", { class: "hd" }, h("h2", {}, title), ...right);
 
   window.tcgParts = Object.freeze({ seg, card, ranked, tilted, track, matchupRows, pips, when, score, button, link, head, pctOf, recOf });

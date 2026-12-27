@@ -186,6 +186,18 @@ language sql stable security definer set search_path = '' as $$
   from public.tracker_members mine join public.tracker_groups g on g.id = mine.group_id where mine.user_id = auth.uid()
 $$;
 
+-- Delete the caller's own account. Its rows, photos and shared results go with it; a group it ran passes to the next member.
+create or replace function public.tracker_account_delete() returns void
+language plpgsql security definer set search_path = '' as $$
+declare g uuid;
+begin
+  if auth.uid() is null then raise exception 'Sign in first'; end if;
+  for g in select t.group_id from public.tracker_members t where t.user_id = auth.uid() loop perform public.tracker_group_leave(g); end loop;
+  delete from auth.users where id = auth.uid();
+end $$;
+
+revoke execute on function public.tracker_account_delete() from public, anon, authenticated;
+grant execute on function public.tracker_account_delete() to authenticated;
 revoke execute on function public.tracker_code(), public.tracker_member(uuid, boolean), public.tracker_group_create(text, text), public.tracker_group_join(text, text), public.tracker_group_leave(uuid),
   public.tracker_group_remove(uuid, uuid), public.tracker_group_code(uuid), public.tracker_group_share(uuid, jsonb), public.tracker_groups_mine() from public, anon, authenticated;
 grant execute on function public.tracker_group_create(text, text), public.tracker_group_join(text, text), public.tracker_group_leave(uuid),

@@ -4,8 +4,8 @@
 // Card sites and Supabase are left alone.
 const NAME = "tcg-tracker-app";
 const LISTS = ["data/cards-pokemon.json", "data/cards-swu.json"]; // large, and not needed to open
-const FILES = ["./", "style.css", "config.js", "manifest.webmanifest", "icons/icon-192.png", "vendor/sql-wasm.js", "vendor/qrcode.js", "vendor/sql-wasm.wasm", "vendor/archivo-latin-wght-normal.woff2", "vendor/big-shoulders-display-latin-800-normal.woff2", "vendor/barlow-condensed-latin-700-normal.woff2",
-  ...["theme", "schema", "csv", "charts", "logic", "tools", "features", "platform", "app", "parts", "showcase", "log", "home", "stats", "proxies", "lab", "catalog", "deck-math", "synergy", "meta-math", "meta", "deck-tools", "builder", "sync", "insight", "play", "share", "groups", "offline"].map((f) => `js/${f}.js`)];
+const FILES = ["./", "style.css", "config.js", "manifest.webmanifest", "reset.html", "privacy.html", "terms.html", "credits.html", "licenses.txt", "icons/icon-192.png", "vendor/sql-wasm.js", "vendor/qrcode.js", "vendor/sql-wasm.wasm", "vendor/archivo-latin-wght-normal.woff2", "vendor/big-shoulders-display-latin-800-normal.woff2", "vendor/barlow-condensed-latin-700-normal.woff2",
+  ...["theme", "schema", "csv", "charts", "logic", "tools", "features", "platform", "app", "parts", "showcase", "log", "home", "stats", "proxies", "lab", "catalog", "deck-math", "synergy", "meta-math", "meta", "deck-tools", "builder", "sync", "insight", "play", "share", "groups", "offline", "reset"].map((f) => `js/${f}.js`)];
 
 const sameBytes = async (a, b) => {
   const [x, y] = (await Promise.all([a.arrayBuffer(), b.arrayBuffer()])).map((v) => new Uint8Array(v));

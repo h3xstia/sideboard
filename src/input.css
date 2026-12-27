@@ -2,7 +2,7 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/preflight.css" layer(base);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
-@source "../docs/index.html";
+@source "../docs/*.html";
 @source "../docs/js/*.js";
 @source inline("alert-info alert-success alert-warning alert-error");
 @plugin "daisyui" { themes: false; }
@@ -17,3 +17,4 @@
 @import "./features.css";
 @import "./deck-tools.css";
 @import "./meta.css";
+@import "./legal.css";

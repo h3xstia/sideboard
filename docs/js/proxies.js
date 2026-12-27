@@ -46,6 +46,7 @@
     .card img { width: 100%; height: 100%; display: block; }
     .card { position: relative; }
     .card img.side { position: absolute; left: ${w}mm; top: 0; width: ${hgt}mm; height: ${w}mm; transform-origin: 0 0; transform: rotate(90deg); }
+    .card::after { content: "PLAYTEST PROXY, NOT FOR SALE"; position: absolute; left: 0; right: 0; bottom: 0; padding: 0.4mm 0; background: #fff; color: #000; font: 700 5.5pt/1.2 "Segoe UI", system-ui, sans-serif; text-align: center; }
     .text { padding: 5mm 4mm; display: flex; flex-direction: column; gap: 2mm; }
     .text b { font-size: 12pt; }
     @media print { .screen { display: none; } }`;
