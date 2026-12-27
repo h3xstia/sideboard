@@ -151,7 +151,7 @@
         // The name shows until (and unless) its picture is there.
         if (url) {
           const img = h("img", { src: url, alt: c.name });
-          img.onload = () => { el.classList.add("hand-pic"); el.classList.toggle("wide", img.naturalWidth > img.naturalHeight); el.firstChild.replaceWith(img); };
+          img.onload = () => { el.classList.add("hand-pic"); el.classList.toggle("wide", img.naturalWidth > img.naturalHeight); el.firstChild.replaceWith(h("span", { class: "hand-img" }, img)); window.tcgParts.sharpen(img); };
         }
         return el;
       };

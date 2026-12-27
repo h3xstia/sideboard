@@ -52,7 +52,7 @@
     const url = pictureOf(game, e, size);
     if (!url) return;
     const img = h("img", { src: url, alt: e.name || "", draggable: "false", decoding: "async" });
-    img.onload = () => el.classList.add("has-pic");
+    img.onload = () => { el.classList.add("has-pic"); window.tcgParts.sharpen(img); };
     img.onerror = () => img.remove();
     if (img.complete && img.naturalWidth) el.classList.add("has-pic");
     el.prepend(img);
@@ -82,7 +82,7 @@
     for (const el of view.querySelectorAll(".bt")) {
       const m = meta.get(el);
       if (L.cardId(m.e) !== id) continue;
-      for (const img of el.querySelectorAll("img")) img.remove();
+      for (const pic of el.querySelectorAll("img, canvas")) pic.remove();
       el.classList.remove("has-pic");
       shape(el);
       showPicture(el, B.d.game, m.e, "SM");

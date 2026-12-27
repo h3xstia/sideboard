@@ -26,6 +26,61 @@
     const url = urls[urls.length - 1] || ""; // a leader's unit side stands upright, like other cards
     return !small ? url : game === "pokemon" ? url.replace(/_LG\.png$/, "_SM.png") : game === "yugioh" ? url.replace("/cards/", "/cards_small/") : url;
   }
+  // Star Wars pictures only come large (up to 1120 × 1560). Some browsers shrink a picture that much by skipping pixels, which
+  // leaves the text and lines jagged. So a picture shown at under half its size gets a copy drawn over it, made by halving.
+  const shrunk = new Map(); // "address size" → small canvas, the last used at the end
+  let turn = Promise.resolve(); // one at a time, so that opening a deck doesn't hold up the page
+  async function shrink(img, w, hgt) {
+    const key = `${img.src} ${w}`;
+    let c = shrunk.get(key);
+    if (!c) {
+      const big = await createImageBitmap(img); // decodes away from the page's own work
+      let from = big, fw = big.width, fh = big.height;
+      while (fw > w) {
+        const nw = fw >= 2 * w ? Math.ceil(fw / 2) : w, nh = fw >= 2 * w ? Math.ceil(fh / 2) : hgt;
+        const to = h("canvas", { width: nw, height: nh });
+        const g = to.getContext("2d");
+        g.imageSmoothingQuality = "high";
+        g.drawImage(from, 0, 0, fw, fh, 0, 0, nw, nh);
+        [from, fw, fh] = [to, nw, nh];
+      }
+      big.close();
+      c = from;
+    }
+    shrunk.delete(key);
+    shrunk.set(key, c);
+    if (shrunk.size > 160) shrunk.delete(shrunk.keys().next().value);
+    return c;
+  }
+  /** Keep a sharp copy over a loaded card picture, made for the size it's shown at. */
+  function sharpen(img) {
+    if (!window.ResizeObserver || !window.createImageBitmap) return;
+    let over = null, had = 0;
+    const put = (c) => {
+      if (!img.isConnected) return;
+      const next = h("canvas", { class: "sharp", width: c.width, height: c.height, "aria-hidden": "true" });
+      next.getContext("2d").drawImage(c, 0, 0);
+      const { objectFit, objectPosition } = getComputedStyle(img);
+      Object.assign(next.style, { objectFit, objectPosition });
+      if (over) over.remove();
+      img.after(next);
+      over = next;
+    };
+    new ResizeObserver(() => {
+      const { naturalWidth: nw, naturalHeight: nh, clientWidth: cw, clientHeight: ch } = img;
+      if (!cw || !ch || !nw) return;
+      const fit = getComputedStyle(img).objectFit === "cover" ? Math.max : Math.min;
+      const k = fit(cw / nw, ch / nh) * (window.devicePixelRatio || 1);
+      const w = Math.round(nw * k * 1.4), hgt = Math.round(nh * k * 1.4); // a little to spare looks crisper than an exact fit
+      if (w === had) return;
+      had = w;
+      if (k > 0.5) { if (over) over.remove(); over = null; return; }
+      const ready = shrunk.get(`${img.src} ${w}`);
+      if (ready) return put(ready);
+      turn = turn.then(async () => { if (had === w && img.isConnected) put(await shrink(img, w, hgt)); }).catch(() => {}); // the picture itself still shows
+    }).observe(img);
+  }
+
   /** A card: drawn with its name, and its picture over that once it has loaded. e: a list row, or null for a plain one. */
   function card(game, e, { small = true, name } = {}) {
     const said = name || (e && e.name) || "";
@@ -40,7 +95,7 @@
     const url = e ? pictureOf(game, e, small) : "";
     if (url) {
       const img = h("img", { src: url, alt: "", decoding: "async", loading: "lazy" });
-      img.onload = () => el.classList.add("has-pic");
+      img.onload = () => { el.classList.add("has-pic"); sharpen(img); };
       img.onerror = () => img.remove();
       el.append(img);
     }
@@ -95,5 +150,5 @@
   const link = (text, fn) => h("button", { type: "button", class: "lk", onclick: () => Promise.resolve().then(fn).catch(fail) }, text);
   const head = (title, ...right) => h("div", { class: "hd" }, h("h2", {}, title), ...right);
 
-  window.tcgParts = Object.freeze({ seg, card, ranked, tilted, track, matchupRows, pips, when, score, button, link, head, pctOf, recOf });
+  window.tcgParts = Object.freeze({ seg, card, sharpen, ranked, tilted, track, matchupRows, pips, when, score, button, link, head, pctOf, recOf });
 })();

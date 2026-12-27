@@ -36,6 +36,7 @@ summary { cursor: pointer; }
 .hand-card small { display: block; font-size: 0.75rem; color: var(--mu); }
 .hand-pic { width: 8.5rem; padding: 0; min-width: 0; background: none; }
 .hand-pic img { width: 100%; display: block; border-radius: 4.5% / 3.1%; }
+.hand-img { display: block; position: relative; overflow: hidden; border-radius: 4.5% / 3.1%; }
 .hand-pic.wide { width: 12rem; }
 
 /* Buttons and fields */
