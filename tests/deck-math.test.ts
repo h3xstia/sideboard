@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { loadScripts, root } from "./helpers/collection.ts";
 
 const win = loadScripts(["docs/js/logic.js", "docs/js/tools.js", "docs/js/catalog.js", "docs/js/deck-math.js", "docs/js/synergy.js"]);
-const { tcgDeckMath: K, tcgSynergy: S, tcgCards: C, tcgTools: M } = win;
+const { tcgDeckMath: K, tcgSynergy: S, tcgCards: C, tcgTools: M, tcgLogic: L } = win;
 const plain = (o: unknown) => JSON.parse(JSON.stringify(o));
 const near = (a: number, b: number, e = 1e-9, m = "") => assert.ok(Math.abs(a - b) <= e, `${m} ${a} is not ${b}`);
 const row = (qty: number, name: string, section = "main") => ({ qty, name, section });
@@ -92,6 +92,16 @@ test("side deck grid: what a plan still needs, by each game's rules", () => {
   assert.deepEqual(need("yugioh", "1 S:P Little Knight", "1 Accesscode Talker"), []);
   assert.deepEqual(need("swu", "2 Droll & Lock Bird", ""), [], "a Star Wars deck may grow");
   assert.deepEqual(need("swu", "", "1 Pot of Prosperity"), ["Bring in 1 more"], "its sideboard may not");
+});
+
+test("side plans: one for both, or one each for going first and second", () => {
+  const one = [{ opp: "Labrynth" }], two = [{ opp: "Labrynth" }, { opp: "labrynth (Going second)" }, { opp: "Yubel (going second)" }];
+  const pick = (plans: any[], opp: string, went: string) => (L.planFor(plans, opp, went) || {}).opp || null;
+  assert.deepEqual(["first", "second", ""].map((w) => pick(one, "labrynth ", w)), ["Labrynth", "Labrynth", "Labrynth"]);
+  assert.deepEqual(["first", "second", ""].map((w) => pick(two, "LABRYNTH", w)), ["Labrynth", "labrynth (Going second)", "Labrynth"]);
+  assert.deepEqual(["first", "second", ""].map((w) => pick(two, "Yubel", w)), [null, "Yubel (going second)", "Yubel (going second)"]);
+  assert.equal(L.planTitle(two, two[0]), "Labrynth (going first)");
+  assert.equal(L.planTitle(one, one[0]), "Labrynth");
 });
 
 const pokemon = C.index("pokemon", JSON.parse(readFileSync(join(root, "docs/data/cards-pokemon.json"), "utf8")).cards.map(C.ptcgCard));

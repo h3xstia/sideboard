@@ -688,7 +688,7 @@
     fill($("dk-matchups"), weak, goals,
       h("section", {}, head("Match win rate by opponent", h("span", { class: "muted text-sm" }, "Thin line: likely range for that many matches")), rows.length ? matchupRows(rows) : h("p", { class: "muted" }, "No finished matches with this deck yet.")),
       v ? h("section", {}, head(`Side plans for ${v.label}`, plans.length ? button("Open as a sheet", () => window.tcgInsight.sheet(d, v), "btn-sm") : null, button(plans.length ? "Edit side plans" : "Add a side plan", () => editPlans(d, v), "btn-sm")),
-        plans.length ? h("div", { class: "pls" }, plans.map((p) => h("div", { class: "pl" }, h("b", { class: "pl-t" }, p.opp), h("b", {}, "In"), h("span", {}, p.cards_in || "Nothing"), h("b", {}, "Out"), h("span", {}, p.cards_out || "Nothing"), p.note ? [h("b", {}, "Note"), h("span", {}, p.note)] : null)))
+        plans.length ? h("div", { class: "pls" }, plans.map((p) => h("div", { class: "pl" }, h("b", { class: "pl-t" }, L.planTitle(plans, p)), h("b", {}, "In"), h("span", {}, p.cards_in || "Nothing"), h("b", {}, "Out"), h("span", {}, p.cards_out || "Nothing"), p.note ? [h("b", {}, "Note"), h("span", {}, p.note)] : null)))
           : h("p", { class: "muted" }, "Write down what to swap in and out against a deck. It comes up before game 2 when you log a match.")) : null);
   }
   function drawVersions(ms, games) {

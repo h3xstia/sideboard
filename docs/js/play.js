@@ -146,10 +146,12 @@
         h("div", { class: "x-ends" }, end("win", "I won"), end("loss", "I lost"), end("draw", "Draw"))));
     }
     const plan = async () => {
-      const p = m.version_id && (await q(`SELECT * FROM ${T("side_plans")} WHERE version_id = $1 AND LOWER(opp) = LOWER($2)`, [m.version_id, m.opp]))[0];
+      const plans = m.version_id ? await q(`SELECT * FROM ${T("side_plans")} WHERE version_id = $1`, [m.version_id]) : [];
+      const { first, second } = L.plansFor(plans, m.opp);
+      const mine = (went === "second" ? [second, first] : [first, second]).filter(Boolean).map((p) => ({ ...p, opp: L.planTitle(plans, p) })); // the one for this game on top
       box.close();
-      if (!p) await openDlg(`Side plan against ${m.opp}`, h("p", {}, "There's no side plan for this matchup yet. You can write one from the deck's page."));
-      else await openDlg(`Side plan against ${m.opp}`, window.tcgInsight.planCard(F.planSheet([p], m.game).plans[0]));
+      if (!mine.length) await openDlg(`Side plan against ${m.opp}`, h("p", {}, "There's no side plan for this matchup yet. You can write one from the deck's page."));
+      else await openDlg(`Side plan against ${m.opp}`, F.planSheet(mine, m.game).plans.map(window.tcgInsight.planCard));
       show();
     };
     fill(box, h("div", { class: "x-top" }, h("button", { type: "button", class: "btn btn-sm", onclick: () => { box.close(); if (after) after(); } }, "Close"), face,

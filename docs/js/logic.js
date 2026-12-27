@@ -322,6 +322,26 @@
     if (!last) return roll === "won" ? chose || "first" : roll === "lost" ? "second" : "";
     return last.result === "loss" ? "first" : last.result === "win" ? "second" : last.went || "";
   }
+  // ---------------- side plans going first and second ----------------
+  // A matchup has one plan, or two: then the plain one is for going first, and a second row named "Labrynth (going second)"
+  // is the other. As an ordinary row it syncs, copies and backs up like any plan, also with older copies of the app.
+  const SECOND = /\s*\(going second\)\s*$/i;
+  const planKey = (opp) => String(opp || "").trim().toLowerCase();
+  const isSecondPlan = (opp) => SECOND.test(String(opp || ""));
+  const secondPlan = (opp) => `${String(opp).trim()} (going second)`;
+  /** A matchup's plans: { first, second }, each a row or null. */
+  function plansFor(plans, opp) {
+    const k = planKey(opp);
+    return { first: plans.find((p) => planKey(p.opp) === k) || null, second: plans.find((p) => isSecondPlan(p.opp) && planKey(p.opp.replace(SECOND, "")) === k) || null };
+  }
+  /** The plan to follow: went is "first", "second", or "" while not known. */
+  function planFor(plans, opp, went) {
+    const { first, second } = plansFor(plans, opp);
+    return went === "second" ? second || first : first || (went ? null : second);
+  }
+  /** What to call a plan: it says "(going first)" when there is another for going second. */
+  const planTitle = (plans, p) => (!isSecondPlan(p.opp) && plansFor(plans, p.opp).second ? `${p.opp} (going first)` : p.opp);
+
   const resultWord = (r) => ({ win: "Win", loss: "Loss", draw: "Draw" })[r] || "";
 
   // ---------------- the old sheet ----------------
@@ -485,6 +505,6 @@
 
   root.tcgLogic = Object.freeze({
     GAMES, FORMATS, SECTIONS, SECTION_NAME, parseYdk, toYdk, parseText, parseSwuJson, toSwuJson, swuNum, swuLegality, toPtcgl, toText, parseAny, looksLikeYdk, cardId, shortfall, packing, merge, counts, diff, total, legality, isBasicEnergy,
-    needed, matchState, nextWent, resultWord, sheetDate, sheetGame, sheetRecord, sheetRow, rate, summary, matchups, versionSteps, trend, tagStats, tagList, DEFAULT_TAGS, pctText,
+    needed, matchState, nextWent, isSecondPlan, secondPlan, plansFor, planFor, planTitle, resultWord, sheetDate, sheetGame, sheetRecord, sheetRow, rate, summary, matchups, versionSteps, trend, tagStats, tagList, DEFAULT_TAGS, pctText,
   });
 })();

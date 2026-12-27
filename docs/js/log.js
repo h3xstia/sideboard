@@ -222,10 +222,10 @@
       h("div", { class: "cs cs-wrap" }, [...new Set([...S.tags, ...g.tags])].map((t) => h("button", { class: "ch ch-sm", "aria-pressed": String(g.tags.includes(t)), onclick: () => { g.tags = g.tags.includes(t) ? g.tags.filter((y) => y !== t) : [...g.tags, t]; drawPlay(); keep(); } }, t)),
         h("button", { class: "ch ch-sm", onclick: safe(async () => { const t = await U.ask("New tag", "Tag"); if (!t || !S) return; const own = (await platform.settings.get("tags")) || []; await platform.settings.set("tags", [...own, t]); S.tags = await U.tagsAll(); g.tags = [...g.tags, t]; drawPlay(); keep(); }) }, "+ tag")), note);
   }
-  /** From game 2 on: the side plan for this matchup, if there is one. */
+  /** From game 2 on: the side plan for this matchup, if there is one, for going first or second in the next game. */
   function drawPlan() {
-    const p = played().length && !state().done && S.plans.find((y) => y.opp.toLowerCase() === S.opp.trim().toLowerCase());
-    fill(parts.plan, p ? h("div", { class: "pl" }, h("b", { class: "pl-t" }, `Side plan for ${p.opp}`), h("b", {}, "In"), h("span", {}, p.cards_in || "Nothing"), h("b", {}, "Out"), h("span", {}, p.cards_out || "Nothing"), p.note ? [h("b", {}, "Note"), h("span", {}, p.note)] : null) : null);
+    const p = played().length && !state().done && L.planFor(S.plans, S.opp, (S.games.find((g) => !g.result) || {}).went);
+    fill(parts.plan, p ? h("div", { class: "pl" }, h("b", { class: "pl-t" }, `Side plan for ${L.planTitle(S.plans, p)}`), h("b", {}, "In"), h("span", {}, p.cards_in || "Nothing"), h("b", {}, "Out"), h("span", {}, p.cards_out || "Nothing"), p.note ? [h("b", {}, "Note"), h("span", {}, p.note)] : null) : null);
   }
   function drawMore() {
     const d = deck();

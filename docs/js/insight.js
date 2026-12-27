@@ -101,7 +101,7 @@
   async function sheet(d, v) {
     const plans = await q(`SELECT * FROM ${T("side_plans")} WHERE version_id = $1 ORDER BY opp LIMIT 200`, [v.id]);
     if (!plans.length) return openDlg(`Side plan sheet for ${d.name}`, h("p", {}, "This version has no side plans yet. Write one per matchup first, and they'll all be on one sheet here."), h("div", { class: "row justify-end" }, btn("Write a side plan", () => { closeDlg(null); U.sidePlans(d, v).catch(U.fail); }, "btn-primary")));
-    const s = F.planSheet(plans, d.game);
+    const s = F.planSheet(plans.map((p) => ({ ...p, opp: L.planTitle(plans, p) })), d.game);
     const find = h("input", { class: "input w-full", type: "search", placeholder: "Find a matchup", "aria-label": "Find a matchup" });
     const list = h("div", { class: "x-plans" }, s.plans.map(planCard));
     find.oninput = () => { const w = find.value.trim().toLowerCase(); [...list.children].forEach((el, i) => el.classList.toggle("hidden", !s.plans[i].opp.toLowerCase().includes(w))); };

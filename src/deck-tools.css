@@ -101,6 +101,7 @@ textarea.dt-input { width: 100%; flex: none; padding: 12px; line-height: 1.4; re
 .sp-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; }
 .sp-title h3 { font-size: 1.25rem; }
 .sp-acts { display: flex; gap: 16px; margin-left: auto; }
+.sp-order { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; }
 .sp-now { position: sticky; top: 4.5rem; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; margin: 0; padding: 12px 16px; border-radius: 8px; background: var(--pn); }
 .sp-now b { font-size: 1.125rem; }
 .sp-now.sp-need { background: var(--color-primary); color: var(--color-primary-content); }
