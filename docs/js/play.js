@@ -149,7 +149,7 @@
       const p = m.version_id && (await q(`SELECT * FROM ${T("side_plans")} WHERE version_id = $1 AND LOWER(opp) = LOWER($2)`, [m.version_id, m.opp]))[0];
       box.close();
       if (!p) await openDlg(`Side plan against ${m.opp}`, h("p", {}, "There's no side plan for this matchup yet. You can write one from the deck's page."));
-      else await openDlg(`Side plan against ${m.opp}`, window.tcgInsight.planCard(F.planSheet([p]).plans[0]));
+      else await openDlg(`Side plan against ${m.opp}`, window.tcgInsight.planCard(F.planSheet([p], m.game).plans[0]));
       show();
     };
     fill(box, h("div", { class: "x-top" }, h("button", { type: "button", class: "btn btn-sm", onclick: () => { box.close(); if (after) after(); } }, "Close"), face,

@@ -75,11 +75,23 @@ test("side deck grid: unused side cards, plans that don't add up, matchups witho
   assert.deepEqual(plain(g.unused), ["Nibiru, the Primal Being"]);
   assert.deepEqual(plain(g.cols[0].problems), []);
   assert.deepEqual(plain(g.cols[1].problems), ["Takes in 2 Cosmic Cyclone, but your side deck has 1.", "Missing Card isn't in your main deck."]);
+  assert.deepEqual(plain(g.cols.map((c: any) => c.need)), [[], []]);
   assert.deepEqual(plain(g.unplanned), [{ opp: "Tenpai", faced: 4 }, { opp: "Runick", faced: 1 }]);
   assert.deepEqual(plain(K.sideGrid(list, "yugioh", [], {}).unused), [], "no plans yet: nothing to flag");
   assert.equal(K.planText(K.planCards("2x Droll & Lock Bird\n1 Luke Skywalker, Faithful Friend")), "2 Droll & Lock Bird, 1 Luke Skywalker, Faithful Friend");
   assert.equal(K.planSet(plans[0].cards_in, g.side, "cosmic cyclone", 0), "2 Droll & Lock Bird");
   assert.equal(K.planSet("2 Unknown", g.side, "cosmic cyclone", 1), "2 Unknown, 1 Cosmic Cyclone", "names it can't place stay");
+});
+
+test("side deck grid: what a plan still needs, by each game's rules", () => {
+  const list = [row(3, "Pot of Prosperity"), { ...row(1, "Accesscode Talker"), section: "extra" }, row(2, "Droll & Lock Bird", "side"), row(1, "S:P Little Knight", "side")];
+  const need = (game: string, cards_in: string, cards_out: string) => plain(K.sideGrid(list, game, [{ opp: "A", cards_in, cards_out }], {}, (c: any) => /Knight/.test(c.name)).cols[0].need);
+  assert.deepEqual(need("yugioh", "2 Droll & Lock Bird", "1 Pot of Prosperity"), ["Take out 1 more"]);
+  assert.deepEqual(need("yugioh", "1 Droll & Lock Bird", "3 Pot of Prosperity"), ["Bring in 2 more"]);
+  assert.deepEqual(need("yugioh", "1 S:P Little Knight", "1 Pot of Prosperity"), ["Bring in 1 more for the main deck", "Take out 1 more from the extra deck"], "each deck keeps its own size");
+  assert.deepEqual(need("yugioh", "1 S:P Little Knight", "1 Accesscode Talker"), []);
+  assert.deepEqual(need("swu", "2 Droll & Lock Bird", ""), [], "a Star Wars deck may grow");
+  assert.deepEqual(need("swu", "", "1 Pot of Prosperity"), ["Bring in 1 more"], "its sideboard may not");
 });
 
 const pokemon = C.index("pokemon", JSON.parse(readFileSync(join(root, "docs/data/cards-pokemon.json"), "utf8")).cards.map(C.ptcgCard));

@@ -204,11 +204,11 @@
     return out;
   }
   /** Plans → { plans: [{ opp, note, in, out, nIn, nOut, even }], cards: [{ name, moves: [±n per plan] }] }. */
-  function planSheet(plans) {
+  function planSheet(plans, game) {
     const sum = (l) => l.reduce((a, c) => a + c.qty, 0);
     const rows = plans.map((p) => {
       const [i, o] = [planCards(p.cards_in), planCards(p.cards_out)];
-      return { opp: p.opp, note: p.note || "", in: i, out: o, nIn: sum(i), nOut: sum(o), even: sum(i) === sum(o) };
+      return { opp: p.opp, note: p.note || "", in: i, out: o, nIn: sum(i), nOut: sum(o), even: sum(i) === sum(o) || (game === "swu" && sum(i) > sum(o)) }; // a Star Wars deck may grow
     });
     const names = new Map();
     for (const r of rows) for (const c of [...r.out, ...r.in]) if (!names.has(low(c.name))) names.set(low(c.name), c.name);

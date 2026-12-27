@@ -272,14 +272,17 @@
   /**
    * Every matchup's plan as one grid.
    * plans: rows of the side plans table ({ id, opp, cards_in, cards_out, note }); faced: { opponent: matches played }.
-   * → { cols: [{ opp, plan, faced, ins, outs, problems }], side: [{ key, name, qty, cells, used, share }], main: [same],
+   * isExtra(row): does this side deck card belong in the extra deck?
+   * → { cols: [{ opp, plan, faced, ins, outs, need, problems }], side: [{ key, name, qty, card, extra, cells, used, share }], main: [same],
+   *     need: what is left to do for a plan the rules allow. Yu-Gi-Oh: the main and extra deck each keep their size.
+   *     Star Wars: the sideboard can't grow, and cards may come in without one going out.
    *     unused: [names], unplanned: [{ opp, faced }] }. cells: a count per column; share: of the matches you've played
    *     against planned decks, how many the card came in for (null with none played).
    */
-  function sideGrid(list, game, plans, faced) {
+  function sideGrid(list, game, plans, faced, isExtra = () => false) {
     const rowsOf = (ok) => {
       const by = new Map();
-      for (const c of list.filter(ok)) { const k = keyOf(c); if (by.has(k)) by.get(k).qty += c.qty; else by.set(k, { key: k, name: nameOf(c), qty: c.qty, cells: [] }); }
+      for (const c of list.filter(ok)) { const k = keyOf(c); if (by.has(k)) by.get(k).qty += c.qty; else by.set(k, { key: k, name: nameOf(c), qty: c.qty, card: c, extra: c.section === "extra" || (c.section === "side" && isExtra(c)), cells: [] }); }
       return [...by.values()];
     };
     const side = rowsOf((c) => c.section === "side");
@@ -287,16 +290,20 @@
     const played = new Map(Object.entries(faced || {}).map(([k, n]) => [low(k), { opp: k, n }]));
     const cols = plans.map((p, i) => {
       const problems = [];
+      let extra = 0; // extra deck cards in, less those out
       const put = (text, rows, word, where) => planCards(text).reduce((sum, c) => {
         const row = resolve(c.name, rows);
+        if (row && row.extra) extra += word === "in" ? c.qty : -c.qty;
         if (!row) problems.push(`${c.name} isn't in your ${where}.`);
         else { row.cells[i] = (row.cells[i] || 0) + c.qty; if (row.cells[i] > row.qty) problems.push(`Takes ${word} ${row.cells[i]} ${row.name}, but your ${where} has ${row.qty}.`); }
         return sum + c.qty;
       }, 0);
       const ins = put(p.cards_in, side, "in", "side deck");
       const outs = put(p.cards_out, main, "out", "main deck");
-      if (ins !== outs) problems.push(`${ins} in and ${outs} out.`);
-      return { opp: p.opp, plan: p, faced: (played.get(low(p.opp)) || { n: 0 }).n, ins, outs, problems };
+      const some = [...side, ...main].some((r) => r.extra && r.cells[i]);
+      const left = (n, deck) => (n > 0 ? [`Take out ${n} more${some ? ` from the ${deck} deck` : ""}`] : n < 0 ? [`Bring in ${-n} more${some ? ` for the ${deck} deck` : ""}`] : []);
+      const need = game === "yugioh" ? [...left(ins - outs - extra, "main"), ...left(extra, "extra")] : left(Math.min(0, ins - outs), "main");
+      return { opp: p.opp, plan: p, faced: (played.get(low(p.opp)) || { n: 0 }).n, ins, outs, need, problems };
     });
     const all = cols.reduce((a, c) => a + c.faced, 0);
     for (const r of [...side, ...main]) {

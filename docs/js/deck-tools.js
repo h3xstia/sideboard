@@ -6,7 +6,9 @@
 //     saved(),                       the version's list as saved, to compare the edit with
 //     find(row), cards(),            the game's card list: a list row's card or null, and every card (null while loading)
 //     cfg, save(patch),              the deck's saved tool settings (`lab:<deckId>`), and changing some of them
-//     plans(), savePlan(plan), removePlan(plan), faced()    side plans, and { opponent: matches played }
+//     plans(), savePlan(plan), removePlan(plan), renamePlan(plan, opp)    side plans
+//     faced(),                       { opponent: { n, w, l, w2, l2 } }: matches played, and won and lost; games 2 and 3 won and lost
+//     opponents(),                   names to suggest for a new matchup
 //     earlier(),                     { label, plans } of the last version before this one that has side plans, or null
 //     parse(text),                   a pasted list or share link → { list, bad }
 //     legal(card),                   may the card be played in the deck's format?
@@ -261,59 +263,169 @@
   }
 
   // ---------- side deck planner ----------
+  // Two ways to look at the same plans: one matchup, picking from pictures of the cards, or all of them as a grid.
+  const plan = { view: "one", opp: "" }; // what was open last, kept while you visit other pages
   function side(el, ctx) {
     let plans = null;
     let faced = {};
+    let names = [];
     let before = null;
-    const outs = new Set(); // main deck cards given a row by hand
-    const load = async () => { [plans, faced] = await Promise.all([ctx.plans(), ctx.faced()]); before = plans.length ? null : await ctx.earlier(); draw(); };
-    const draw = () => {
-      if (!plans) return fill(el, head("Side deck planner"), empty("Loading…"));
-      const g = K.sideGrid(ctx.list(), ctx.deck.game, plans, faced);
-      if (!g.side.length) return fill(el, head("Side deck planner"), empty(ctx.deck.game === "pokemon" ? "Pokémon decks have no side deck." : "Add cards to your side deck first."));
-      const opp = h("input", { class: "dt-input", placeholder: "Opponent's deck", "aria-label": "Opponent's deck", maxlength: 80 });
-      const add = async (name) => {
-        const t = name.trim();
-        if (!t) return opp.focus();
-        if (plans.some((p) => p.opp.toLowerCase() === t.toLowerCase())) return say(`You already have a plan for ${t}.`);
-        await ctx.savePlan({ opp: t, cards_in: "", cards_out: "", note: "" });
+    const low = (s) => String(s || "").trim().toLowerCase();
+    const outs = new Set(); // main deck cards given a row in the grid by hand
+    const load = async () => {
+      [plans, faced, names] = await Promise.all([ctx.plans(), ctx.faced(), ctx.opponents()]);
+      before = plans.length ? null : await ctx.earlier();
+      const met = new Map(Object.entries(faced).map(([k, r]) => [low(k), r]));
+      plans = plans.map((p) => ({ ...p, met: met.get(low(p.opp)) || null })).sort((a, b) => (b.met ? b.met.n : 0) - (a.met ? a.met.n : 0) || a.opp.localeCompare(b.opp));
+      draw();
+    };
+    const isExtra = (row) => { const c = ctx.find(row); return !!c && C.sectionFor(c, "main") === "extra"; };
+    const gridOf = () => K.sideGrid(ctx.list(), ctx.deck.game, plans, Object.fromEntries(Object.entries(faced).map(([k, r]) => [k, r.n])), isExtra);
+    const at = () => Math.max(0, plans.findIndex((p) => low(p.opp) === low(plan.opp)));
+    const has = (name) => plans.find((p) => low(p.opp) === low(name));
+    const change = async (i, patch) => { plans[i] = { ...plans[i], ...patch }; await ctx.savePlan(plans[i]); };
+    async function add(name) {
+      const t = name.trim();
+      if (!t) return el.querySelector(".sp-add input").focus();
+      const have = has(t);
+      plan.opp = t;
+      if (have) return draw();
+      await ctx.savePlan({ opp: t, cards_in: "", cards_out: "", note: "" });
+      await load();
+    }
+    const score = (r) => (!r ? "Not played yet" : `${r.w}–${r.l} in matches${r.w2 + r.l2 ? `, ${r.w2}–${r.l2} in games after siding` : ""}`);
+    const state = (c) => (c.need.length ? `${c.need.join(". ")}.` : c.ins || c.outs ? "Ready" : "No cards picked yet");
+
+    /** One matchup: tap a picture to bring that card in or take it out. */
+    function one(box) {
+      const i = at();
+      const p = plans[i];
+      const g = gridOf();
+      const paints = []; // what to do to each piece after a tap; the pictures stay where they are
+      const now = h("p", { class: "sp-now", role: "status" });
+      const problems = h("ul", { class: "dt-notes" });
+      const chips = h("div", { class: "dt-chips" }, plans.map((y, k) => {
+        const mark = h("span", { class: "dt-mute" });
+        paints.push((x) => { const c = x.cols[k]; mark.textContent = c.need.length || c.problems.length ? "to fix" : c.ins || c.outs ? "ready" : "empty"; });
+        return h("button", { type: "button", class: "dt-chip sp-opp", "aria-pressed": String(k === i), onclick: () => { plan.opp = y.opp; draw(); } }, y.opp, mark);
+      }), h("button", { type: "button", class: "dt-chip dt-add", onclick: () => { const to = el.querySelector(".sp-add input"); to.focus({ preventScroll: true }); to.scrollIntoView({ block: "center" }); } }, "+ Add"));
+      const paint = () => {
+        const x = gridOf();
+        const c = x.cols[i];
+        fill(now, h("b", {}, `${c.ins} in, ${c.outs} out`), h("span", {}, state(c)));
+        now.classList.toggle("sp-need", c.need.length > 0);
+        fill(problems, c.problems.map((t) => h("li", {}, t)));
+        problems.classList.toggle("hidden", !c.problems.length);
+        for (const f of paints) f(x);
+      };
+      const tile = (r, field, part) => {
+        const word = field === "cards_in" ? "in" : "out";
+        const rowsOf = (x) => (field === "cards_in" ? x.side : x.mainAll);
+        const put = async (by) => {
+          const x = gridOf();
+          const row = rowsOf(x).find((y) => y.key === r.key);
+          const n = Math.max(0, Math.min(row.qty, row.cells[i] + by));
+          if (n === row.cells[i]) return;
+          const saved = change(i, { [field]: K.planSet(plans[i][field], rowsOf(x), r.key, n) });
+          paint();
+          await saved;
+        };
+        const badge = h("b", { class: "sp-n" });
+        const less = h("button", { type: "button", class: "sp-less", "aria-label": `${r.name}: one fewer ${word}`, onclick: safe(async () => { await put(-1); if (less.classList.contains("hidden")) pic.focus({ preventScroll: true }); }) }, "−");
+        const pic = h("button", { type: "button", class: "sp-pic", "data-card": `${field}|${r.key}`, onclick: safe(() => put(1)) }, window.tcgParts.card(ctx.deck.game, { ...r.card, name: r.name }), badge);
+        const count = h("span", { class: "dt-mute" });
+        const node = h("li", { class: "sp-tile" }, pic, less, h("span", { class: "sp-name" }, r.name), count);
+        paints.push((x) => {
+          const n = rowsOf(x).find((y) => y.key === r.key).cells[i];
+          node.classList.toggle("sp-on", n > 0);
+          less.classList.toggle("hidden", !n);
+          badge.classList.toggle("hidden", !n);
+          badge.textContent = `${n} ${word}`;
+          count.textContent = n ? `${n} of ${r.qty}` : plural(r.qty, "copy", "copies");
+          pic.setAttribute("aria-label", `${r.name}, ${part}: ${n} of ${r.qty} ${word}. Add one`);
+        });
+        return node;
+      };
+      const tiles = (title, note, rows, field, part) => (rows.length ? h("section", { class: "sp-part" }, h("div", { class: "dt-head" }, h("h3", {}, title), note ? h("span", { class: "dt-mute" }, note) : null), h("ul", { class: "sp-tiles" }, rows.map((r) => tile(r, field, part)))) : null);
+      const main = g.mainAll.filter((r) => !r.extra);
+      const extra = g.mainAll.filter((r) => r.extra);
+      const swaps = extra.some((r) => r.cells[i]) || g.side.some((r) => r.extra); // else no extra deck card can go out
+      const note = h("textarea", { class: "dt-input", rows: 2, maxlength: 500, "aria-label": `Notes against ${p.opp}`, placeholder: "Notes, such as what to do going second" });
+      note.value = p.note || "";
+      note.onchange = safe(() => change(i, { note: note.value.trim() }));
+      const others = plans.filter((y, k) => k !== i && (y.cards_in || y.cards_out));
+      const copy = others.length && !p.cards_in && !p.cards_out ? h("select", { class: "dt-select", "aria-label": "Start from another matchup's plan" }, option("", "Start from another plan…"), others.map((y) => option(y.opp, y.opp))) : null;
+      if (copy) copy.onchange = safe(async () => { const y = has(copy.value); if (!y) return; await change(i, { cards_in: y.cards_in, cards_out: y.cards_out }); draw(); });
+      const rename = async () => {
+        const t = ((await window.tcgUI.ask(`Rename ${p.opp}`, "Opponent's deck, spelled as in your matches", p.opp)) || "").trim();
+        if (!t || t === p.opp) return;
+        const have = has(t);
+        if (have && have !== plans[i]) return say(`You already have a plan for ${have.opp}.`);
+        await ctx.renamePlan(p, t);
+        plan.opp = t;
         await load();
       };
-      opp.onkeydown = (e) => { if (e.key === "Enter") safe(() => add(opp.value))(); };
+      const remove = async () => { if (await window.tcgUI.confirmBox(`Delete the plan for ${p.opp}?`, "Your matches stay.", "Delete")) { await ctx.removePlan(p); plan.opp = ""; await load(); } };
+      fill(box, chips,
+        h("div", { class: "sp-title" }, h("h3", {}, p.opp), h("span", { class: "dt-mute" }, score(p.met)), h("span", { class: "sp-acts" }, link("Rename", rename), link("Delete", remove))),
+        now, problems, copy ? h("div", { class: "dt-row" }, copy) : null,
+        tiles("Bring in", "Tap a card to add a copy", g.side, "cards_in", "side deck"),
+        tiles(swaps ? "Take out of the main deck" : "Take out", "", main, "cards_out", "main deck"),
+        swaps ? tiles("Take out of the extra deck", "", extra, "cards_out", "extra deck") : null,
+        h("label", { class: "sp-note" }, h("span", {}, "Notes"), note));
+      paint();
+    }
+
+    /** Every matchup side by side. */
+    function all(box) {
+      const g = gridOf();
+      const old = el.querySelector(".dt-grid");
+      const from = old ? old.scrollLeft : 0;
       const set = (col, field, rows, r) => async () => {
         const n = (r.cells[col] + 1) % (r.qty + 1); // tap: one more, and after the last copy back to none
-        const p = plans[col];
-        plans[col] = { ...p, [field]: K.planSet(p[field], rows, r.key, n) };
+        const saved = change(col, { [field]: K.planSet(plans[col][field], rows, r.key, n) });
         draw();
         const again = el.querySelector(`[data-cell="${CSS.escape(`${field}|${r.key}|${col}`)}"]`);
         if (again) again.focus({ preventScroll: true });
-        await ctx.savePlan(plans[col]);
+        await saved;
       };
-      const line = (r, field, rows) => h("tr", { class: g.cols.length && !r.used && field === "cards_in" ? "dt-unused" : "" }, h("th", { scope: "row" }, r.name, h("span", { class: "dt-mute dt-num" }, ` ${r.qty}`)),
+      const line = (r, field, rows) => h("tr", { class: !r.used && field === "cards_in" ? "dt-unused" : "" }, h("th", { scope: "row" }, r.name, h("span", { class: "dt-mute dt-num" }, ` ${r.qty}`)),
         g.cols.map((c, i) => h("td", {}, h("button", { type: "button", "data-cell": `${field}|${r.key}|${i}`, class: r.cells[i] > r.qty ? "dt-over" : r.cells[i] ? "dt-on" : "", "aria-label": `${r.name} ${field === "cards_in" ? "in" : "out"} against ${c.opp}: ${r.cells[i]}`, onclick: safe(set(i, field, rows, r)) }, r.cells[i] || "·"))),
-        h("td", { class: "dt-mute dt-num" }, field === "cards_in" && g.cols.length ? `${r.used} of ${g.cols.length}` : ""));
+        h("td", { class: "dt-mute dt-num" }, field === "cards_in" ? `${r.used} of ${g.cols.length}` : ""));
       const rowsOut = g.mainAll.filter((r) => r.used || outs.has(r.key));
-      const rest = g.mainAll.filter((r) => !rowsOut.includes(r));
-      const more = h("select", { class: "dt-select", "aria-label": "Card to take out" }, option("", "Take out another card…"), rest.map((r) => option(r.key, `${r.name} (${r.qty})`)));
+      const more = h("select", { class: "dt-select", "aria-label": "Card to take out" }, option("", "Take out another card…"), g.mainAll.filter((r) => !rowsOut.includes(r)).map((r) => option(r.key, `${r.name} (${r.qty})`)));
       more.onchange = () => { outs.add(more.value); draw(); };
       const wide = g.cols.length + 2;
-      const old = el.querySelector(".dt-grid");
-      const at = old ? old.scrollLeft : 0;
-      const problems = g.cols.filter((c) => c.problems.length);
-      fill(el, head("Side deck planner", "Tap a square to add a copy"),
-        g.cols.length ? h("div", { class: "dt-grid", tabindex: "0", role: "region", "aria-label": "Side plans" }, h("table", {},
-          h("thead", {}, h("tr", {}, h("td", {}), g.cols.map((c, i) => h("th", { scope: "col" }, h("span", {}, c.opp), h("span", { class: "dt-mute" }, c.faced ? plural(c.faced, "match", "matches") : "not played"),
-            link("Delete", async () => { if (await window.tcgUI.confirmBox(`Delete the plan for ${c.opp}?`, "Your matches stay.", "Delete")) { await ctx.removePlan(plans[i]); await load(); } }, { "aria-label": `Delete the plan for ${c.opp}` }))), h("th", { scope: "col", class: "dt-mute" }, "Used in"))),
-          h("tbody", {}, h("tr", { class: "dt-band" }, h("th", {}, "Bring in"), h("td", { colspan: wide - 1 })), g.side.map((r) => line(r, "cards_in", g.side)),
-            h("tr", { class: "dt-band" }, h("th", {}, "Take out"), h("td", { colspan: wide - 1 })), rowsOut.map((r) => line(r, "cards_out", g.mainAll)), h("tr", {}, h("td", {}, more), h("td", { colspan: wide - 1 }))),
-          h("tfoot", {}, h("tr", {}, h("th", { scope: "row" }, "In and out"), g.cols.map((c) => h("td", { class: c.ins === c.outs ? "dt-num" : "dt-num dt-bad" }, `${c.ins} / ${c.outs}`)), h("td", {}))))) : empty("Add the decks you expect to face. Each one becomes a column, with your side deck down the left."),
-        before ? h("div", { class: "dt-row" }, btn(`Copy the ${plural(before.plans.length, "plan")} from ${before.label}`, async () => { for (const p of before.plans) await ctx.savePlan(p); await load(); })) : null,
-        h("div", { class: "dt-row" }, opp, btn("Add matchup", () => add(opp.value), g.cols.length ? "" : "dt-main")),
-        g.unplanned.length ? h("div", { class: "dt-chips" }, h("span", { class: "dt-mute" }, "Played without a plan:"), g.unplanned.slice(0, 8).map((u) => h("button", { type: "button", class: "dt-chip dt-add", onclick: safe(() => add(u.opp)) }, `+ ${u.opp} (${u.faced})`))) : null,
-        g.unused.length ? h("p", {}, h("b", {}, `Never brought in: ${g.unused.join(", ")}. `), `${g.unused.length === 1 ? "That slot" : "Those slots"} could go to a card you'd use.`) : null,
-        problems.length ? h("ul", { class: "dt-notes" }, problems.map((c) => h("li", {}, h("b", {}, `${c.opp}: `), c.problems.join(" ")))) : null);
-      const grid = el.querySelector(".dt-grid");
-      if (grid) grid.scrollLeft = at;
+      const wrong = g.cols.filter((c) => c.need.length || c.problems.length);
+      const grid = h("div", { class: "dt-grid", tabindex: "0", role: "region", "aria-label": "Side plans" }, h("table", {},
+        h("thead", {}, h("tr", {}, h("td", { class: "dt-mute" }, "Tap a square to add a copy"), g.cols.map((c) => h("th", { scope: "col" }, link(c.opp, () => { Object.assign(plan, { view: "one", opp: c.opp }); draw(); }, { title: "Open this matchup" }), h("span", { class: "dt-mute" }, c.faced ? plural(c.faced, "match", "matches") : "not played"))), h("th", { scope: "col", class: "dt-mute" }, "Used in"))),
+        h("tbody", {}, h("tr", { class: "dt-band" }, h("th", {}, "Bring in"), h("td", { colspan: wide - 1 })), g.side.map((r) => line(r, "cards_in", g.side)),
+          h("tr", { class: "dt-band" }, h("th", {}, "Take out"), h("td", { colspan: wide - 1 })), rowsOut.map((r) => line(r, "cards_out", g.mainAll)), h("tr", {}, h("td", {}, more), h("td", { colspan: wide - 1 }))),
+        h("tfoot", {}, h("tr", {}, h("th", { scope: "row" }, "In and out"), g.cols.map((c) => h("td", { class: c.need.length ? "dt-num dt-bad" : "dt-num" }, `${c.ins} / ${c.outs}`)), h("td", {})))));
+      fill(box, grid, wrong.length ? h("ul", { class: "dt-notes" }, wrong.map((c) => h("li", {}, h("b", {}, `${c.opp}: `), [...c.need.map((t) => `${t}.`), ...c.problems].join(" ")))) : null);
+      grid.scrollLeft = from;
+    }
+
+    const draw = () => {
+      if (!ctx.version) return fill(el, head("Side deck planner"), empty("Save the deck first. Side plans belong to a saved version."));
+      if (!plans) return fill(el, head("Side deck planner"), empty("Loading…"));
+      const g = gridOf();
+      if (!g.side.length) return fill(el, head("Side deck planner"), empty("Add cards to your side deck first."));
+      const typed = el.querySelector(".sp-add input");
+      const opp = h("input", { class: "dt-input", list: "sp-names", placeholder: "Opponent's deck", "aria-label": "Opponent's deck", maxlength: 80, value: typed ? typed.value : "", onkeydown: (e) => { if (e.key === "Enter") go(); } });
+      const go = safe(async () => { const t = opp.value; opp.value = ""; await add(t); });
+      const box = h("div", { class: "sp-box" });
+      const views = window.tcgParts.seg([["one", "One matchup"], ["all", "All matchups"]], plan.view, (v) => { plan.view = v; draw(); }, "How to show side plans");
+      const adding = [h("div", { class: "dt-row sp-add" }, opp, h("datalist", { id: "sp-names" }, names.filter((n) => !has(n)).map((n) => h("option", { value: n }))), btn("Add matchup", go, plans.length ? "" : "dt-main")),
+        g.unplanned.length ? h("div", { class: "dt-chips" }, h("span", { class: "dt-mute" }, "Played without a plan:"), g.unplanned.slice(0, 8).map((u) => h("button", { type: "button", class: "dt-chip dt-add", onclick: safe(() => add(u.opp)) }, `+ ${u.opp} (${u.faced})`))) : null];
+      if (!plans.length) {
+        return fill(el, head("Side deck planner"), empty("Add the decks you expect to face, then pick what comes in and what goes out against each."),
+          before ? h("div", { class: "dt-row" }, btn(`Copy the ${plural(before.plans.length, "plan")} from ${before.label}`, async () => { for (const p of before.plans) await ctx.savePlan(p); await load(); })) : null, adding);
+      }
+      if (plan.view === "all") all(box); else one(box);
+      fill(el, head("Side deck planner", null, btn("Open as a sheet", () => window.tcgInsight.sheet(ctx.deck, ctx.version))), views, box,
+        h("section", { class: "sp-part" }, h("h3", {}, "Add a matchup"), adding),
+        g.unused.length ? h("p", {}, h("b", {}, `Never brought in: ${g.unused.join(", ")}. `), `${g.unused.length === 1 ? "That slot" : "Those slots"} could go to a card you'd use.`) : null);
     };
     mount(el, draw);
     load().catch((e) => { fill(el, head("Side deck planner"), empty(`Your side plans couldn't load (${String((e && e.message) || e)}).`)); });
@@ -377,19 +489,28 @@
         U.changed();
       },
       removePlan: async (p) => { await U.x(`DELETE FROM ${T("side_plans")} WHERE version_id = $1 AND opp = $2`, [versionId, p.opp]); U.changed(); },
+      renamePlan: async (p, opp) => { await U.x(`UPDATE ${T("side_plans")} SET opp = $3 WHERE version_id = $1 AND opp = $2`, [versionId, p.opp, opp]); U.changed(); },
+      opponents: () => U.opponents(deck.game),
       earlier: async () => {
         const [last] = versionId ? await U.q(`SELECT v.id, v.label FROM ${T("versions")} v WHERE v.deck_id = $1 AND v.id < $2 AND EXISTS (SELECT 1 FROM ${T("side_plans")} p WHERE p.version_id = v.id) ORDER BY v.id DESC LIMIT 1`, [deck.id, versionId]) : [];
         return last ? { label: last.label, plans: await U.q(`SELECT opp, cards_in, cards_out, note FROM ${T("side_plans")} WHERE version_id = $1 ORDER BY opp LIMIT 200`, [last.id]) } : null;
       },
       faced: async () => {
+        const { matches, games } = await U.loadAll(deck.game);
         const by = new Map();
-        for (const m of (await U.loadAll(deck.game)).matches) {
+        const of = new Map(); // match → its opponent's numbers
+        for (const m of matches) {
           const name = String(m.opp || "").trim();
           if (m.deck_id !== deck.id || !m.result || !name) continue;
-          const have = by.get(name.toLowerCase());
-          if (have) have.n++; else by.set(name.toLowerCase(), { name, n: 1 });
+          const k = name.toLowerCase();
+          if (!by.has(k)) by.set(k, { name, n: 0, w: 0, l: 0, w2: 0, l2: 0 });
+          const r = by.get(k);
+          r.n++;
+          if (m.result === "win") r.w++; else if (m.result === "loss") r.l++;
+          of.set(m.id, r);
         }
-        return Object.fromEntries([...by.values()].map((y) => [y.name, y.n]));
+        for (const g of games) { const r = g.n > 1 && of.get(g.match_id); if (r && g.result === "win") r.w2++; else if (r && g.result === "loss") r.l2++; }
+        return Object.fromEntries([...by.values()].map((r) => [r.name, r]));
       },
       parse: async (text) => {
         if (/^\s*(?:https?:|#deck=)/i.test(text) && window.tcgShare) {
