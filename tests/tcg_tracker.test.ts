@@ -256,6 +256,9 @@ test("builder: Star Wars cards, one per name, and aspects without a penalty", ()
   assert.deepEqual(plain(cards).map((c: { name: string; prints: string[] }) => [c.name, c.prints]), [["Darth Vader, Commanding the First Legion", ["SOR 087", "JTL 009"]], ["Double", ["SOR 087"]]]);
   const mine = (icons: string[]) => plain(C.filterCards(cards, { mine: true }, "Premier", icons)).length;
   assert.deepEqual([mine(["Command", "Villainy"]), mine(["Command", "Villainy", "Command"]), mine(["Cunning"])], [1, 2, 0], "two of an icon need two");
+  const three = C.swuCards([row({}), row({ Name: "Three", Aspects: ["Command", "Cunning", "Villainy"] }), row({ Name: "Double", Aspects: ["Command", "Command"] })]);
+  const having = (...a: string[]) => plain(C.filterCards(three, { aspect: a[0], aspect2: a[1], aspect3: a[2] }, "Premier")).map((c: { name: string }) => c.name.split(",")[0]).sort();
+  assert.deepEqual([having("Command", "Villainy"), having("Villainy", "Command", "Cunning"), having("", "", "Cunning"), having("Command", "", "Command"), having("Command", "Command", "Command"), having().length], [["Darth Vader", "Three"], ["Three"], ["Three"], ["Double"], [], 3]);
   assert.equal(plain(C.filterCards(cards, { trait: "sit", costMin: 5, set: "JTL" }, "Premier")).length, 1);
   const P = loadScripts(["docs/js/logic.js", "docs/js/proxies.js"]).tcgPics;
   assert.deepEqual(["TS26", "IBH", "SOR"].map((set) => P.urlsOf("swu", { set, number: "039", section: "main" })[0].split("cards/")[1]), ["TS26/39.png", "IBH/39.png", "SOR/039.png"]);

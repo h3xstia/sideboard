@@ -1,5 +1,5 @@
 // The app's own files: from the web when there is a connection, else the kept copy. Card sites and Supabase are left alone.
-const NAME = "tcg-tracker-11";
+const NAME = "tcg-tracker-12";
 const FILES = ["./", "style.css", "config.js", "manifest.webmanifest", "data/cards-pokemon.json", "data/cards-swu.json", "icons/icon-192.png", "vendor/sql-wasm.js", "vendor/qrcode.js", "vendor/sql-wasm.wasm", "vendor/archivo-latin-wght-normal.woff2", "vendor/big-shoulders-display-latin-800-normal.woff2", "vendor/barlow-condensed-latin-700-normal.woff2",
   ...["theme", "schema", "csv", "charts", "logic", "tools", "features", "platform", "app", "parts", "showcase", "log", "home", "stats", "proxies", "lab", "catalog", "deck-math", "synergy", "meta-math", "meta", "deck-tools", "builder", "sync", "insight", "play", "share", "groups", "offline"].map((f) => `js/${f}.js`)];
 self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(caches.open(NAME).then((c) => c.addAll(FILES))); });

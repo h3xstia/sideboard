@@ -343,6 +343,7 @@
       swu: () => [
         line("Card", sel("card", "Card", opts([["leader", "Leader"], ["base", "Base"], ["unit", "Unit"], ["event", "Event"], ["upgrade", "Upgrade"]])), sel("arena", "Arena", opts(["Ground", "Space"], "Any arena"))),
         line("Aspect", sel("aspect", "Aspect", opts(ASPECTS)), sel("aspect2", "Second aspect", opts(ASPECTS, "and…"))),
+        line("", sel("aspect3", "Third aspect", opts(ASPECTS, "and a third…"))),
         line("Trait", (() => { const i = text("trait", "e.g. IMPERIAL"); i.setAttribute("list", "b-traits"); return i; })(), sel("set", "Set", opts(cat.sets, "Any set"))),
         span("cost", "Cost"), span("power", "Power"), span("hp", "HP"),
       ],

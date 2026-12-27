@@ -114,8 +114,7 @@
         if (legal && !(legal === "HAT" ? c.date && c.date <= HAT_LAST : c.formats.includes(legal))) return false;
         return true;
       }
-      if (f.aspect && !c.aspects.includes(f.aspect)) return false;
-      if (f.aspect2 && !(f.aspect2 === f.aspect ? c.aspects.filter((a) => a === f.aspect).length > 1 : c.aspects.includes(f.aspect2))) return false;
+      if (!inAspects({ aspects: [f.aspect, f.aspect2, f.aspect3].filter(Boolean) }, c.aspects)) return false; // the same one twice means two of its icons
       if (f.trait && !c.traits.some((t) => t.includes(norm(f.trait).toUpperCase()))) return false;
       if (f.arena && !c.arenas.includes(f.arena)) return false;
       if (f.set && !c.prints.some((p) => p.startsWith(`${f.set} `))) return false;
