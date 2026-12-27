@@ -227,7 +227,8 @@
   };
 
   // ---------- messages and the right-click menu ----------
-  function notify(text, level = "info") {
+  /** action: { label, run }, a button on the message, which then stays until it's pressed or dismissed. */
+  function notify(text, level = "info", action = null) {
     let box = document.getElementById("toasts");
     if (!box) { box = document.createElement("div"); box.id = "toasts"; document.body.append(box); }
     // An open dialog covers the page; the message has to sit inside it to be seen.
@@ -238,6 +239,14 @@
     el.textContent = text;
     el.onclick = () => el.remove();
     box.append(el);
+    if (action) {
+      const b = document.createElement("button");
+      b.className = "btn btn-sm";
+      b.textContent = action.label;
+      b.onclick = action.run;
+      el.append(b);
+      return;
+    }
     setTimeout(() => el.remove(), level === "error" || level === "warning" ? 9000 : 4500);
   }
   let menuEl = null;

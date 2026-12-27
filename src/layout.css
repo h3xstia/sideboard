@@ -98,6 +98,7 @@ dialog .modal-box { max-width: 52rem; }
 .more-menu { max-height: min(34rem, 75vh); overflow: auto; }
 #toasts { position: fixed; left: 50%; bottom: 1.75rem; transform: translateX(-50%); z-index: 90; display: flex; flex-direction: column; gap: 0.5rem; width: max-content; max-width: min(34rem, calc(100vw - 2rem)); }
 #toasts .alert { cursor: pointer; background: var(--ink); color: var(--bg); border: 0; border-radius: 0.5rem; padding: 0.75rem 1.125rem; font-size: 0.9375rem; }
+#toasts .btn { margin-left: auto; background: var(--bg); color: var(--ink); border-color: var(--bg); }
 .ctx-menu { position: fixed; z-index: 80; margin: 0; width: 15rem; }
 .tab-block { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 2rem; text-align: center; background: var(--bg); }
 

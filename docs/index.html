@@ -11,16 +11,18 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <script src="js/theme.js"></script>
+  <!-- "defer" on every script: with the security policy above, browsers otherwise fetch them one after another. -->
+  <link rel="preload" href="vendor/sql-wasm.wasm" as="fetch" type="application/wasm" crossorigin>
   <link rel="stylesheet" href="style.css">
-  <script src="config.js"></script>
-  <script src="vendor/sql-wasm.js"></script>
-  <script src="js/schema.js"></script>
-  <script src="js/csv.js"></script>
-  <script src="js/charts.js"></script>
-  <script src="js/logic.js"></script>
-  <script src="js/tools.js"></script>
-  <script src="js/features.js"></script>
-  <script src="js/platform.js"></script>
+  <script defer src="config.js"></script>
+  <script defer src="vendor/sql-wasm.js"></script>
+  <script defer src="js/schema.js"></script>
+  <script defer src="js/csv.js"></script>
+  <script defer src="js/charts.js"></script>
+  <script defer src="js/logic.js"></script>
+  <script defer src="js/tools.js"></script>
+  <script defer src="js/features.js"></script>
+  <script defer src="js/platform.js"></script>
 </head>
 <body>
   <header class="rail">
@@ -125,27 +127,27 @@
     <div class="modal-backdrop"><button type="button" aria-label="Close"></button></div>
   </dialog>
 
-  <script src="js/app.js"></script>
-  <script src="js/parts.js"></script>
-  <script src="js/showcase.js"></script>
-  <script src="js/log.js"></script>
-  <script src="js/home.js"></script>
-  <script src="js/stats.js"></script>
-  <script src="js/proxies.js"></script>
-  <script src="js/lab.js"></script>
-  <script src="js/catalog.js"></script>
-  <script src="js/deck-math.js"></script>
-  <script src="js/synergy.js"></script>
-  <script src="js/meta-math.js"></script>
-  <script src="js/meta.js"></script>
-  <script src="js/deck-tools.js"></script>
-  <script src="js/builder.js"></script>
-  <script src="js/sync.js"></script>
-  <script src="vendor/qrcode.js"></script>
-  <script src="js/insight.js"></script>
-  <script src="js/play.js"></script>
-  <script src="js/share.js"></script>
-  <script src="js/groups.js"></script>
-  <script src="js/offline.js"></script>
+  <script defer src="js/app.js"></script>
+  <script defer src="js/parts.js"></script>
+  <script defer src="js/showcase.js"></script>
+  <script defer src="js/log.js"></script>
+  <script defer src="js/home.js"></script>
+  <script defer src="js/stats.js"></script>
+  <script defer src="js/proxies.js"></script>
+  <script defer src="js/lab.js"></script>
+  <script defer src="js/catalog.js"></script>
+  <script defer src="js/deck-math.js"></script>
+  <script defer src="js/synergy.js"></script>
+  <script defer src="js/meta-math.js"></script>
+  <script defer src="js/meta.js"></script>
+  <script defer src="js/deck-tools.js"></script>
+  <script defer src="js/builder.js"></script>
+  <script defer src="js/sync.js"></script>
+  <script defer src="vendor/qrcode.js"></script>
+  <script defer src="js/insight.js"></script>
+  <script defer src="js/play.js"></script>
+  <script defer src="js/share.js"></script>
+  <script defer src="js/groups.js"></script>
+  <script defer src="js/offline.js"></script>
 </body>
 </html>
